@@ -1,0 +1,71 @@
+{
+ "id": "wp-visita",
+ "nome": "Visita no WordPress",
+ "descricao": "O caminho de uma visita, na linguagem da REF-09·p22 e da REF-11·p3 (cards de vidro com ícone e rótulo, ligados por um fio fino; o novo nasce pequeno colado no anterior e empurra). Um navegador de vidro, vazio, no centro desde o 1º quadro; na fala, o cursor clica ('visita'), o logo aparece ('WordPress'), os moldes dos blocos surgem ('reconstruir') e o 1º bloco entra ('zero'). No 'servidor' o navegador sobe e o servidor nasce embaixo dele, ligado pelo fio; nas 'requisições' o servidor vai para a esquerda e o banco de dados nasce à direita. Uma luz vai e volta entre os dois, várias vezes, e de vez em quando sobe até a página e monta mais um bloco. No 'torna' o relógio do canto do navegador cresce para o meio da página, em tique-taque arrastado, com a barra quase parada e um bloco ainda vazio. A cena se aproxima devagar até o corte.",
+ "fundo": "chuva",
+ "duracao": 11.5,
+ "campos": {
+  "visita": {
+   "tipo": "texto",
+   "rotulo": "O rótulo do navegador (vazio: sem rótulo)",
+   "padrao": "Visita"
+  },
+  "servidor": {
+   "tipo": "texto",
+   "rotulo": "O rótulo do servidor",
+   "padrao": "Servidor PHP"
+  },
+  "banco": {
+   "tipo": "texto",
+   "rotulo": "O rótulo do banco",
+   "padrao": "Banco de dados"
+  }
+ },
+ "sons": {
+  "clique": {
+   "rotulo": "O clique da visita",
+   "som": "click-classic-01",
+   "intensidade": "baixo"
+  },
+  "logo": {
+   "rotulo": "O logo aparece",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  },
+  "molde": {
+   "rotulo": "Cada molde de bloco",
+   "som": "click-small-01",
+   "intensidade": "baixo"
+  },
+  "bloco": {
+   "rotulo": "Um bloco fica pronto",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  },
+  "servidor": {
+   "rotulo": "O servidor nasce",
+   "som": "ui-pop-03",
+   "intensidade": "baixo"
+  },
+  "banco": {
+   "rotulo": "O banco nasce",
+   "som": "ui-pop-03",
+   "intensidade": "baixo"
+  },
+  "ida": {
+   "rotulo": "Cada ida ao banco",
+   "som": "click-small-04",
+   "intensidade": "baixo"
+  },
+  "relogio": {
+   "rotulo": "O relógio cresce",
+   "som": "ui-pop-01",
+   "intensidade": "baixo"
+  },
+  "tique": {
+   "rotulo": "O tique do relógio",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  }
+ }
+}

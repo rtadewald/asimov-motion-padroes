@@ -1,0 +1,191 @@
+{
+ "id": "dois-caminhos-3d",
+ "nome": "Dois caminhos em 3D",
+ "descricao": "Em 3D (Three.js), no palco da vitrine (o fundo #0b0b0c com a grade de 120 px, sem emenda): de um ponto no chão que reflete saem dois caminhos de placas de vidro. À esquerda, um caminho longo que dá a volta (FINE-TUNING); à direita, um curtíssimo que acaba num arquivo de vidro '.md', apagado. Campo 'fase'. 'caminho' (~30 s): na palavra 'caminhos' os dois acendem de leve; em 'fine' o longo acende e a câmera entra nele e vai andando, etapa por etapa, cada uma acendendo na sua palavra: LLM BASE (um cubo de vidro com o núcleo aceso), SEUS DADOS (placas de texto caindo e empilhando), FORMATO (as placas voam e se alinham em linhas iguais), GPU H100 (8 placas de metal com aletas ligando uma a uma e um contador de dólares em HTML que liga no preço por hora (campo 'valor')), PARÂMETROS (botões de metal girando sozinhos) e, em 'inteligência', o modelo novo de vidro aceso no fim do caminho; a câmera nunca para. 'resultado' (~7 s): o mesmo cenário visto de cima, o longo todo aceso e o contador parado; em 'lê' o arquivo .md desliza e entra num núcleo de vidro, e em 'parecidos' os dois caminhos chegam em dois cards de resultado iguais, lado a lado, com um ≈ entre eles. No vertical, a cena fica no canvas de cima (13% a 68% da altura), o ator embaixo; a legenda vai em 0,87.",
+ "fundo": "chuva",
+ "duracao": 30.0,
+ "campos": {
+  "fase": {
+   "tipo": "texto",
+   "rotulo": "Fase: caminho (o fine-tuning, etapa por etapa) ou resultado (visto de cima: o .md entra na IA e os dois chegam no mesmo resultado)",
+   "padrao": "caminho"
+  },
+  "rotulo_caminho": {
+   "tipo": "texto",
+   "rotulo": "Rótulo do caminho longo",
+   "padrao": "FINE-TUNING"
+  },
+  "arquivo": {
+   "tipo": "texto",
+   "rotulo": "O arquivo do caminho curto",
+   "padrao": ".md"
+  },
+  "gatilho_caminhos": {
+   "tipo": "texto",
+   "rotulo": "Palavra em que os dois caminhos acendem de leve",
+   "padrao": "caminhos"
+  },
+  "gatilho_fine": {
+   "tipo": "texto",
+   "rotulo": "Palavra em que o caminho longo acende e a câmera entra",
+   "padrao": "fine"
+  },
+  "etapa_1": {
+   "tipo": "texto",
+   "rotulo": "Etapa 1 (o cubo de vidro)",
+   "padrao": "LLM BASE"
+  },
+  "gatilho_1": {
+   "tipo": "texto",
+   "rotulo": "Palavra da etapa 1",
+   "padrao": "LLM"
+  },
+  "etapa_2": {
+   "tipo": "texto",
+   "rotulo": "Etapa 2 (as placas de texto caindo)",
+   "padrao": "SEUS DADOS"
+  },
+  "gatilho_2": {
+   "tipo": "texto",
+   "rotulo": "Palavra da etapa 2",
+   "padrao": "coletar"
+  },
+  "etapa_3": {
+   "tipo": "texto",
+   "rotulo": "Etapa 3 (as placas em linhas iguais)",
+   "padrao": "FORMATO"
+  },
+  "gatilho_3": {
+   "tipo": "texto",
+   "rotulo": "Palavra da etapa 3",
+   "padrao": "Organizar"
+  },
+  "etapa_4": {
+   "tipo": "texto",
+   "rotulo": "Etapa 4 (as 8 GPUs)",
+   "padrao": "GPU H100"
+  },
+  "gatilho_4": {
+   "tipo": "texto",
+   "rotulo": "Palavra da etapa 4",
+   "padrao": "placas"
+  },
+  "valor": {
+   "tipo": "texto",
+   "rotulo": "O número do contador (o preço por hora, em dólares)",
+   "padrao": "35"
+  },
+  "custo": {
+   "tipo": "texto",
+   "rotulo": "O preço por hora (embaixo do contador)",
+   "padrao": "US$ 35 / hora"
+  },
+  "gatilho_custo": {
+   "tipo": "texto",
+   "rotulo": "Palavra em que o contador liga",
+   "padrao": "35"
+  },
+  "etapa_5": {
+   "tipo": "texto",
+   "rotulo": "Etapa 5 (os botões girando)",
+   "padrao": "PARÂMETROS"
+  },
+  "gatilho_5": {
+   "tipo": "texto",
+   "rotulo": "Palavra da etapa 5",
+   "padrao": "modificando"
+  },
+  "rotulo_fim": {
+   "tipo": "texto",
+   "rotulo": "Rótulo do modelo novo (vazio: sem rótulo)",
+   "padrao": "NOVA IA"
+  },
+  "gatilho_fim": {
+   "tipo": "texto",
+   "rotulo": "Palavra em que o modelo novo acende (a 1ª depois da etapa 5)",
+   "padrao": "inteligência"
+  },
+  "gatilho_le": {
+   "tipo": "texto",
+   "rotulo": "Resultado: palavra em que o .md entra na IA",
+   "padrao": "lê"
+  },
+  "gatilho_igual": {
+   "tipo": "texto",
+   "rotulo": "Resultado: palavra dos dois resultados iguais",
+   "padrao": "parecidos"
+  }
+ },
+ "sons": {
+  "caminhos": {
+   "rotulo": "Os dois caminhos acendem de leve",
+   "som": "click-small-01",
+   "intensidade": "baixo"
+  },
+  "acende": {
+   "rotulo": "O caminho do fine-tuning acende",
+   "som": "ui-pop-03",
+   "intensidade": "baixo"
+  },
+  "voo": {
+   "rotulo": "A câmera entra no caminho (whoosh baixo, no meio do voo)",
+   "som": "short-whoosh-01",
+   "intensidade": "baixo"
+  },
+  "etapa": {
+   "rotulo": "Uma etapa acende (LLM base, formato, parâmetros)",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  },
+  "placa": {
+   "rotulo": "Uma placa de dados pousa na pilha",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  },
+  "alinha": {
+   "rotulo": "Uma placa encaixa na sua linha",
+   "som": "click-small-04",
+   "intensidade": "baixo"
+  },
+  "gpu": {
+   "rotulo": "Uma GPU liga",
+   "som": "click-small-02",
+   "intensidade": "baixo"
+  },
+  "contador": {
+   "rotulo": "O contador de dólares liga",
+   "som": "cash-register-01",
+   "intensidade": "baixo"
+  },
+  "gira": {
+   "rotulo": "Os botões giram um passo",
+   "som": "mechanical-click-02",
+   "intensidade": "baixo"
+  },
+  "modelo": {
+   "rotulo": "O modelo novo acende",
+   "som": "correct-ding-02",
+   "intensidade": "baixo"
+  },
+  "entra": {
+   "rotulo": "O arquivo .md entra na IA",
+   "som": "ui-pop-04",
+   "intensidade": "baixo"
+  },
+  "feixe": {
+   "rotulo": "O feixe de luz sobe do fim do caminho até o card",
+   "som": "highlighter-draw-01",
+   "intensidade": "baixo"
+  },
+  "resultado": {
+   "rotulo": "Um card de resultado acende",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  },
+  "igual": {
+   "rotulo": "O ≈ entre os dois resultados",
+   "som": "correct-ding-01",
+   "intensidade": "baixo"
+  }
+ }
+}

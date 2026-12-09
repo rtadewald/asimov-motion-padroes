@@ -1,0 +1,327 @@
+<script type="application/json" id="preset">{"nome": "Medidor de risco em 3D", "descricao": "Um medidor de risco de 0 a 100 em 3D (Three.js), no estilo do entrada-saida-3d: uma régua em pé de 20 placas de vidro dentro de uma vitrine de arestas acesas, sobre uma base de metal num chão escuro que reflete; as placas acendem de baixo para cima em verde, âmbar e vermelho, com um anel de luz (o ponteiro) subindo e a nota contando no topo. Primeiro o ponteiro varre a escala inteira (de 0 a 100) e volta ao zero; depois as três recomendações, à direita da régua, na altura da sua faixa, acendem uma a uma na palavra falada (SEGURA, CUIDADO, NÃO INSTALE), com o ponteiro subindo até a faixa; as anteriores ficam acesas mais fracas. A câmera faz um dolly com órbita lenta e sobe junto com o ponteiro.", "fundo": "chuva", "duracao": 6.6, "a_revisar": true, "sons": {"sobe": {"rotulo": "O ponteiro varre de 0 a 100", "som": "counting-results-01", "intensidade": "baixo"}, "volta": {"rotulo": "O ponteiro volta ao zero", "som": "whoosh-fast-swipe-05", "intensidade": "baixo"}, "seguro": {"rotulo": "Acende SEGURA", "som": "ui-pop-02", "intensidade": "baixo"}, "cuidado": {"rotulo": "Acende CUIDADO", "som": "ui-pop-02", "intensidade": "baixo"}, "nao": {"rotulo": "Acende NÃO INSTALE", "som": "ui-pop-04", "intensidade": "baixo"}}, "projeto": "skillspector"}</script>
+<script type="application/json" id="campos">{"seguro": {"tipo": "texto", "rotulo": "Recomendação verde", "padrao": "segura"}, "cuidado": {"tipo": "texto", "rotulo": "Recomendação âmbar", "padrao": "cuidado"}, "nao_instale": {"tipo": "texto", "rotulo": "Recomendação vermelha", "padrao": "não instale"}, "palavra_seguro": {"tipo": "texto", "rotulo": "Palavra da fala em que o verde acende", "padrao": "segura"}, "palavra_cuidado": {"tipo": "texto", "rotulo": "Palavra da fala em que o âmbar acende", "padrao": "cuidado"}, "palavra_nao": {"tipo": "texto", "rotulo": "Palavra da fala em que o vermelho acende", "padrao": "instalar"}}</script>
+<script type="importmap">{"imports": {"three": "/render/motion/three/three.module.min.js", "three/addons/": "/render/motion/three/addons/"}}</script>
+<style>
+  /* a linguagem do entrada-saida-3d (Alex Ziskind): fundo preto, vidro de arestas acesas e metal num chão que reflete,
+   * placas emissivas com bloom, rótulos curtos em caixa alta presos à cena e uma vinheta funda */
+  #mr3d { position: absolute; inset: 0; overflow: hidden; background: #050607; }
+  #mr3d canvas { position: absolute; inset: 0; display: block; }
+  #vinheta { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 80% 62% at 50% 46%, transparent 45%, rgba(0, 0, 0, .35) 75%, rgba(0, 0, 0, .8) 100%); }
+  .rot3d { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: Inter, sans-serif; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .09em; color: #fff; will-change: transform, opacity; }
+  #nota { font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-align: center; }
+  #cap { font-size: 34px; letter-spacing: .22em; color: rgba(255, 255, 255, .7); }
+  #veu { position: absolute; inset: 0; background: #000; pointer-events: none; }
+</style>
+<div id="mr3d">
+  <div id="vinheta"></div>
+  <div class="rot3d" id="cap">risco</div><div class="rot3d" id="nota">0</div>
+  <div class="rot3d" id="r0"></div><div class="rot3d" id="r1"></div><div class="rot3d" id="r2"></div>
+  <div id="veu"></div>
+</div>
+<script type="module">
+  import * as THREE from 'three'
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+  import { Reflector } from 'three/addons/objects/Reflector.js'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+  const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+  const C = MOTION.campos || {}
+  const txt = (k, p) => String(C[k] == null || C[k] === '' ? p : C[k])
+  const alto = H > W // tela cheia (9:16); senão, a dividida (1080×960)
+  const raiz = document.getElementById('mr3d'), veu = document.getElementById('veu')
+  const elNota = document.getElementById('nota'), elCap = document.getElementById('cap')
+  const rots = ['r0', 'r1', 'r2'].map((id) => document.getElementById(id))
+  rots[0].textContent = txt('seguro', 'segura')
+  rots[1].textContent = txt('cuidado', 'cuidado')
+  rots[2].textContent = txt('nao_instale', 'não instale')
+
+  // ── o palco ──
+  const pr = Math.min(2, window.devicePixelRatio || 1)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(pr)
+  renderer.setSize(W, H)
+  renderer.setClearColor(0x050607, 1)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 0.9
+  raiz.insertBefore(renderer.domElement, raiz.firstChild)
+
+  const cena = new THREE.Scene()
+  cena.background = new THREE.Color(0x050607)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  cena.environmentIntensity = 0.35
+
+  const cam = new THREE.PerspectiveCamera(alto ? 30 : 28, W / H, 0.1, 120)
+
+  const topo = new THREE.SpotLight(0xffffff, 120, 30, 0.55, 0.85, 1.6)
+  topo.position.set(0, 11, 3)
+  topo.target.position.set(0, 0, 0)
+  cena.add(topo, topo.target)
+  const contra = new THREE.DirectionalLight(0x9fc4ff, 0.5)
+  contra.position.set(-4, 5, -6)
+  cena.add(contra)
+  cena.add(new THREE.AmbientLight(0xffffff, 0.08))
+
+  // ── o chão: espelho escuro + um véu que apaga o reflexo pela metade + a poça de luz ──
+  const espelho = new Reflector(new THREE.PlaneGeometry(60, 60), {
+    textureWidth: Math.round(W * pr * 0.6), textureHeight: Math.round(H * pr * 0.6), color: 0x6c7076, clipBias: 0.003,
+  })
+  espelho.rotation.x = -Math.PI / 2
+  cena.add(espelho)
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.55, metalness: 0.2, transparent: true, opacity: 0.9 }))
+  chao.rotation.x = -Math.PI / 2
+  chao.position.y = 0.002
+  cena.add(chao)
+  const poca = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256
+    const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    return t
+  })()
+
+  // ── a régua: 20 placas de vidro (5 pontos cada) numa vitrine de arestas acesas, sobre a base de metal ──
+  const VERDE = new THREE.Color(0x3fe58a), AMBAR = new THREE.Color(0xffa62b), VERM = new THREE.Color(0xff3b3b)
+  const CORES = [VERDE, AMBAR, VERM]
+  const N = 20, FAIXA = [0, 7, 13, 20] // as placas de cada faixa: 0–35 verde, 35–65 âmbar, 65–100 vermelho
+  const faixaDe = (j) => (j < FAIXA[1] ? 0 : j < FAIXA[2] ? 1 : 2)
+  const LADO = 1.3, PROF = 1.1
+  const BASE_H = 0.38, PLACA_H = 0.16, VAO = 0.05
+  const ALT = 0.12 + N * (PLACA_H + VAO)
+  const TX = -0.95 // a régua fica à esquerda; as recomendações, à direita dela
+  const yPlaca = (j) => BASE_H + 0.08 + PLACA_H / 2 + j * (PLACA_H + VAO)
+  const yValor = (v) => BASE_H + 0.08 + (v / 100) * N * (PLACA_H + VAO) - VAO / 2 // a altura do nível v
+
+  const torre = new THREE.Group()
+  torre.position.x = TX
+  cena.add(torre)
+  const base = new THREE.Mesh(new RoundedBoxGeometry(LADO + 0.5, BASE_H, PROF + 0.5, 3, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x3a3631, metalness: 0.85, roughness: 0.32 }))
+  base.position.y = BASE_H / 2
+  torre.add(base)
+  // o filete de luz na frente da base: as três cores da escala
+  ;[0, 1, 2].forEach((f) => {
+    const l = (LADO - 0.2) / 3
+    const m = new THREE.Mesh(new THREE.BoxGeometry(l - 0.04, 0.025, 0.01), new THREE.MeshBasicMaterial({ color: CORES[f].clone().multiplyScalar(1.4) }))
+    m.position.set(-(LADO - 0.2) / 2 + l * (f + 0.5), BASE_H * 0.32, (PROF + 0.5) / 2 + 0.006)
+    torre.add(m)
+  })
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: poca, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, color: 0x7d8796, opacity: 0.55 }))
+  p.rotation.x = -Math.PI / 2
+  p.position.y = 0.004
+  torre.add(p)
+
+  const vidro = new THREE.Group()
+  vidro.position.y = BASE_H
+  torre.add(vidro)
+  const faces = new THREE.Mesh(new THREE.BoxGeometry(LADO, ALT, PROF),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.035, roughness: 0.05, metalness: 0,
+      side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.5 }))
+  faces.position.y = ALT / 2
+  vidro.add(faces)
+  const matAresta = new THREE.MeshBasicMaterial({ color: 0xdfe8f5, transparent: true, opacity: 0.8 })
+  {
+    const e = 0.022, hx = LADO / 2, hz = PROF / 2
+    for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(e, ALT, e), matAresta); m.position.set(sx * hx, ALT / 2, sz * hz); vidro.add(m)
+    }
+    for (const y of [0, ALT]) for (const s of [-1, 1]) {
+      const a = new THREE.Mesh(new THREE.BoxGeometry(LADO, e, e), matAresta); a.position.set(0, y, s * hz); vidro.add(a)
+      const b = new THREE.Mesh(new THREE.BoxGeometry(e, e, PROF), matAresta); b.position.set(s * hx, y, 0); vidro.add(b)
+    }
+  }
+  const geoPlaca = new RoundedBoxGeometry(LADO - 0.2, PLACA_H, PROF - 0.2, 2, 0.035)
+  const placas = []
+  for (let j = 0; j < N; j++) {
+    const cor = CORES[faixaDe(j)]
+    const mat = new THREE.MeshStandardMaterial({ color: cor.clone().lerp(new THREE.Color(0xffffff), 0.08).multiplyScalar(0.8), emissive: cor,
+      emissiveIntensity: 0.05, roughness: 0.38, metalness: 0, transparent: true, opacity: 0.2 })
+    const m = new THREE.Mesh(geoPlaca, mat)
+    m.position.set(TX, yPlaca(j), 0)
+    cena.add(m)
+    placas.push(m)
+  }
+
+  // o ponteiro: um anel de luz em volta da vitrine, na altura do nível
+  const anel = new THREE.Group()
+  anel.position.x = TX
+  cena.add(anel)
+  const matAnel = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })
+  {
+    const e = 0.03, ax = LADO / 2 + 0.07, az = PROF / 2 + 0.07
+    for (const s of [-1, 1]) {
+      const a = new THREE.Mesh(new THREE.BoxGeometry(2 * ax + e, e, e), matAnel); a.position.set(0, 0, s * az); anel.add(a)
+      const b = new THREE.Mesh(new THREE.BoxGeometry(e, e, 2 * az + e), matAnel); b.position.set(s * ax, 0, 0); anel.add(b)
+    }
+    // a seta à esquerda, apontando para a régua
+    const seta = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 3), matAnel)
+    seta.rotation.z = -Math.PI / 2
+    seta.position.set(-ax - 0.2, 0, az)
+    anel.add(seta)
+  }
+
+  // as três faixas acesas à direita da régua: um filete de luz em pé na altura de cada uma
+  const XR = TX + LADO / 2 + 0.16
+  const filetes = [0, 1, 2].map((f) => {
+    const y0 = yPlaca(FAIXA[f]) - PLACA_H / 2, y1 = yPlaca(FAIXA[f + 1] - 1) + PLACA_H / 2
+    const mat = new THREE.MeshBasicMaterial({ color: CORES[f].clone(), transparent: true, opacity: 0.25 })
+    const m = new THREE.Mesh(new RoundedBoxGeometry(0.05, y1 - y0, 0.05, 2, 0.02), mat)
+    m.position.set(XR, (y0 + y1) / 2, PROF / 2)
+    cena.add(m)
+    return { mat, y: (y0 + y1) / 2 }
+  })
+
+  // ── os tempos: a palavra dita (sem a fala, na proporção) ──
+  const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+  const fala = (MOTION.fala || []).map((w) => ({ n: norm(w.texto), ini: +w.ini, fim: +w.fim })).filter((w) => w.n)
+  const achar = (palavra, depois) => {
+    const n = norm(palavra)
+    const w = n && fala.find((x) => x.ini >= depois && (x.n === n || (n.length >= 4 && x.n.startsWith(n))))
+    return w || null
+  }
+  const lim = (t) => Math.max(0.2, Math.min(D - 0.15, t))
+  const wRisco = achar('risco', 0), w100 = achar('100', 0)
+  const tS0 = wRisco ? lim(wRisco.ini) : D * 0.1 // o ponteiro começa a varrer
+  const tS1 = w100 ? lim(Math.max(tS0 + 0.8, w100.fim + 0.12)) : D * 0.32 // e chega a 100
+  const wSeg = achar(txt('palavra_seguro', 'segura'), tS1)
+  const tA = wSeg ? lim(wSeg.ini) : D * 0.62
+  const wCui = achar(txt('palavra_cuidado', 'cuidado'), tA + 0.05)
+  const tB = wCui ? lim(wCui.ini) : D * 0.79
+  const wNao = achar(txt('palavra_nao', 'instalar'), tB + 0.05)
+  const tC = wNao ? lim(wNao.ini) : D * 0.93
+  const tAcende = [tA, tB, tC]
+  const NIVEL = [7, 45, 100] // onde o ponteiro para em cada recomendação (7 e 100: as notas reais do teste; 45: o meio do âmbar)
+  // a volta ao zero, entre a varredura e a primeira recomendação
+  const tV0 = Math.min(tS1 + 0.35, tA - 0.9), tV1 = Math.min(tV0 + 0.8, tA - 0.15)
+
+  // ── as curvas ──
+  const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+  const VARRE = motion.curva(0.35, 0.05, 0.2, 1)
+  const VOLTA = motion.curva(0.45, 0, 0.25, 1)
+  const ent = (t, t0, d, f) => f(Math.max(0, Math.min(1, (t - t0) / d)))
+  function nivel(t) {
+    let v = 100 * ent(t, tS0, tS1 - tS0, VARRE)
+    if (t >= tV0) v = 100 * (1 - ent(t, tV0, Math.max(0.1, tV1 - tV0), VOLTA))
+    for (let i = 0; i < 3; i++) {
+      if (t < tAcende[i] - 0.08) break
+      const de = i ? NIVEL[i - 1] : 0
+      v = de + (NIVEL[i] - de) * ent(t, tAcende[i] - 0.08, i === 2 ? 0.45 : 0.6, CASA)
+    }
+    return v
+  }
+  // o brilho de cada recomendação: 1 quando é a da vez, 0.45 depois que a seguinte acende
+  const acende = (t, t0) => (t < t0 - 0.08 ? 0 : CASA(Math.min(1, (t - t0 + 0.08) / 0.45)))
+  const brilho = (t, i) => acende(t, tAcende[i]) * (1 - 0.55 * (i < 2 ? acende(t, tAcende[i + 1]) : 0))
+
+  // ── a câmera: dolly com órbita lenta; sobe junto com o ponteiro, sem nunca parar ──
+  const anda = motion.curva(0.3, 0.05, 0.4, 0.82)
+  const ALTO = yValor(100) + 1.0 // o topo do que se vê: a nota
+  const CXM = TX + 0.88 // o meio do conjunto (a régua e as recomendações)
+  const meiaV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), meiaH = meiaV * (W / H)
+  const dist0 = Math.max((ALTO * (alto ? 0.56 : 0.66)) / meiaV, (alto ? 2.45 : 3.9) / meiaH), dist1 = dist0 * 0.92
+  cena.fog = new THREE.Fog(0x050607, dist1 + 4, dist0 + 26)
+  const az0 = -0.22, az1 = 0.14, el0 = alto ? 0.16 : 0.12, el1 = alto ? 0.11 : 0.09
+  const vAlvo = new THREE.Vector3()
+  let ySegue = 0 // o alvo acompanha o ponteiro, devagar
+  function camera(t, v) {
+    const p = anda(Math.max(0, Math.min(1, t / D)))
+    const dist = dist0 + (dist1 - dist0) * p, az = az0 + (az1 - az0) * p, el = el0 + (el1 - el0) * p
+    ySegue = (v / 100 - 0.5) * 0.35
+    vAlvo.set(CXM, ALTO * (alto ? 0.5 : 0.5) + ySegue, 0)
+    cam.position.set(vAlvo.x + Math.sin(az) * Math.cos(el) * dist, vAlvo.y + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist)
+    cam.lookAt(vAlvo)
+    cam.updateMatrixWorld()
+  }
+
+  // ── o pós: bloom ──
+  const composer = new EffectComposer(renderer)
+  composer.setPixelRatio(pr)
+  composer.setSize(W, H)
+  composer.addPass(new RenderPass(cena, cam))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.45, 0.4, 0.72))
+  composer.addPass(new OutputPass())
+
+  // ── os rótulos, projetados da cena ──
+  const vP = new THREE.Vector3()
+  const proj = (x, y, z) => { vP.set(x, y, z).project(cam); return [(vP.x * 0.5 + 0.5) * W, (-vP.y * 0.5 + 0.5) * H] }
+  let tamRot = alto ? 46 : 40, tamNota = alto ? 150 : 120
+  const css = (c, a) => `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`
+  const cBranca = new THREE.Color(1, 1, 1), cTmp = new THREE.Color()
+  function recomendacao(i, t) {
+    const el = rots[i], b = brilho(t, i)
+    const [px, py] = proj(XR + 0.2, filetes[i].y, PROF / 2)
+    const x0 = Math.min(W - 32 - el.offsetWidth, px)
+    el.style.transform = `translate(${x0.toFixed(1)}px, ${(py - el.offsetHeight / 2).toFixed(1)}px) scale(${(1 + 0.04 * b).toFixed(3)})`
+    el.style.transformOrigin = '0 50%'
+    cTmp.copy(cBranca).lerp(CORES[i], 0.25 + 0.75 * Math.min(1, b * 1.6))
+    el.style.color = css(cTmp, (0.3 + 0.7 * Math.min(1, b * 1.5)).toFixed(3))
+    el.style.textShadow = b > 0.01 ? `0 0 ${(10 + 26 * b).toFixed(0)}px ${css(CORES[i], (0.75 * b).toFixed(2))}` : 'none'
+    filetes[i].mat.opacity = 0.22 + 0.78 * Math.min(1, b * 1.5)
+  }
+  function nota(t, v) {
+    const [px, py] = proj(TX, ALTO - 0.35, 0)
+    elNota.textContent = String(Math.round(v))
+    elNota.style.transform = `translate(${(px - elNota.offsetWidth / 2).toFixed(1)}px, ${(py - elNota.offsetHeight / 2).toFixed(1)}px)`
+    const [cx, cy] = proj(TX, ALTO + 0.32, 0)
+    elCap.style.transform = `translate(${(cx - elCap.offsetWidth / 2).toFixed(1)}px, ${(cy - elCap.offsetHeight / 2).toFixed(1)}px)`
+    // a nota toma a cor da faixa em que o ponteiro está (na varredura, só depois de entrar nela)
+    const f = v < 35 ? 0 : v < 65 ? 1 : 2
+    const vivo = Math.min(1, v / 8)
+    cTmp.copy(cBranca).lerp(CORES[f], 0.55 * vivo)
+    elNota.style.color = css(cTmp, 1)
+    elNota.style.textShadow = `0 0 ${(18 + 20 * vivo).toFixed(0)}px ${css(CORES[f], (0.25 + 0.35 * vivo).toFixed(2))}`
+  }
+
+  // ── a cena num instante ──
+  function desenhar(t) {
+    const v = nivel(t)
+    camera(t, v)
+    const nv = (v / 100) * N
+    placas.forEach((m, j) => {
+      const f = Math.max(0, Math.min(1, nv - j)) // quanto desta placa o nível já cobriu
+      const onda = 0.06 * Math.max(0, Math.sin(j * 0.5 - t * 3.6)) * f // a luz que sobe a pilha (a cena nunca para)
+      const zona = faixaDe(j), bz = brilho(t, zona)
+      m.material.opacity = 0.2 + 0.74 * f
+      m.material.emissiveIntensity = 0.04 + 0.32 * f + onda + 0.18 * bz * f
+      m.scale.setScalar(0.94 + 0.06 * f)
+    })
+    anel.position.y = yValor(v)
+    const f = v < 35 ? 0 : v < 65 ? 1 : 2
+    matAnel.color.copy(cBranca).lerp(CORES[f], 0.35 * Math.min(1, v / 8))
+    matAresta.color.set(0xdfe8f5).lerp(CORES[f], 0.18 * Math.min(1, v / 8))
+    for (let i = 0; i < 3; i++) recomendacao(i, t)
+    nota(t, v)
+    composer.render()
+  }
+
+  // ── a timeline (quem manda no tempo é o app) ──
+  document.fonts.ready.then(() => {
+    rots.forEach((r) => { r.style.fontSize = `${tamRot}px` })
+    elNota.style.fontSize = `${tamNota}px`
+    camera(0, 0)
+    // a recomendação mais longa cabe entre a régua e a borda direita
+    const [xr] = proj(XR + 0.2, 1, PROF / 2)
+    while (Math.max(...rots.map((r) => r.offsetWidth)) > W - 40 - xr && tamRot > 30) {
+      tamRot -= 2; rots.forEach((r) => { r.style.fontSize = `${tamRot}px` })
+    }
+    const tl = gsap.timeline({ paused: true })
+    tl.to({}, { duration: D }, 0)
+    tl.fromTo(veu, { opacity: 0.55 }, { opacity: 0, duration: Math.min(0.7, D * 0.2), ease: CASA }, 0)
+    motion.som('sobe', tS0, (tS1 - tS0) * 0.85)
+    motion.som('volta', (tV0 + tV1) / 2)
+    motion.som('seguro', tA)
+    motion.som('cuidado', tB)
+    motion.som('nao', tC)
+    motion.aCada(desenhar)
+    motion.pronto(tl)
+  })
+</script>

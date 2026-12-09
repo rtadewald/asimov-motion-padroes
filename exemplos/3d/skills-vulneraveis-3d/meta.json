@@ -1,0 +1,31 @@
+{
+ "id": "skills-vulneraveis-3d",
+ "nome": "Skills vulneráveis em 3D",
+ "descricao": "Uma grade enorme de placas de vidro pequenas (as skills avaliadas) sobre o chão escuro que reflete, em azul-gelo apagado, com a câmera deslizando baixa por cima dela e o rótulo curto do total acima. Na palavra 'vulnerabilidade', uma onda se espalha pela grade e a fração pedida das placas acende em vermelho (as outras só piscam com a frente da onda); no número dito, o percentual entra grande em Inter, vermelho emissivo com bloom, em pé no meio da grade, refletido no chão.",
+ "fundo": "chuva",
+ "duracao": 2.3,
+ "campos": {
+  "rotulo_total": {
+   "tipo": "texto",
+   "rotulo": "Rótulo do total (acima da grade)",
+   "padrao": "42 mil skills"
+  },
+  "percentual": {
+   "tipo": "texto",
+   "rotulo": "Percentual que acende em vermelho",
+   "padrao": "26"
+  }
+ },
+ "sons": {
+  "onda": {
+   "rotulo": "A onda acende as placas",
+   "som": "counting-results-01",
+   "intensidade": "baixo"
+  },
+  "numero": {
+   "rotulo": "O percentual entra",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  }
+ }
+}

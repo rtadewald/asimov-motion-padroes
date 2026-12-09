@@ -1,0 +1,174 @@
+<script type="application/json" id="preset">{"nome": "Preço da oferta", "descricao": "O preço tipográfico das VSLs: o preço cheio pequeno, riscado por um traço; depois «12x» e o valor grande num degradê azul→verde, cada linha subindo de trás de uma máscara no instante em que é dita; por fim a condição à vista. A cena aproxima devagar até o corte. Só com o campo riscado, vira um preço cheio riscado sozinho (ex.: «Asimov Skills · R$ 700/ano»).", "fundo": "chuva", "duracao": 6.3, "a_revisar": true, "sons": {"risco": {"rotulo": "O traço que risca", "som": "highlighter-draw-01", "intensidade": "baixo"}, "parcelas": {"rotulo": "As parcelas", "som": "click-small-03", "intensidade": "baixo"}, "valor": {"rotulo": "O valor em destaque", "som": "ui-pop-03", "intensidade": "medio"}, "avista": {"rotulo": "À vista", "som": "click-small-03", "intensidade": "baixo"}}, "projeto": "vsl-black"}</script>
+<script type="application/json" id="campos">{"riscado": {"tipo": "texto", "rotulo": "Preço cheio (riscado)", "padrao": "de 12x R$ 629,89"}, "parcelas": {"tipo": "texto", "rotulo": "Parcelas", "padrao": "12x"}, "valor": {"tipo": "texto", "rotulo": "Valor em destaque", "padrao": "R$ 299,03"}, "avista": {"tipo": "texto", "rotulo": "À vista", "padrao": "ou R$ 2.996,20 à vista"}}</script>
+<style>
+  /* as refs (REF-15·p325, REF-17·p352, REF-18·p234): um bloco alinhado à esquerda e centrado no palco; «12x» pequeno e
+     branco, o valor grande e pesado num degradê azul-aço → verde; cada linha sobe de trás de uma máscara (a borda de
+     baixo da linha), com um rastro desfocado */
+  #cena { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
+  #bloco { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column;
+    align-items: flex-start; font-family: "SF Pro", system-ui, sans-serif; color: #f4f4f4; white-space: nowrap; }
+  /* a máscara: corta só embaixo (a folga em cima e dos lados deixa o desfoque e o «R$» respirarem) */
+  .mascara { overflow: hidden; padding: .35em .25em .14em; margin: -.35em -.25em -.14em; }
+  .linha { display: block; will-change: transform, opacity, filter; }
+  #riscado { font-size: 84px; font-weight: 400; color: rgba(244, 244, 244, .55); letter-spacing: -.005em; margin-bottom: 30px; }
+  #riscado.sozinho { font-size: 120px; color: rgba(244, 244, 244, .8); margin-bottom: 0; }
+  .corte { position: relative; display: inline-block; }
+  .traco { position: absolute; left: -.06em; right: -.06em; top: 54%; height: .075em; min-height: 3px; border-radius: 3px;
+    background: currentColor; transform-origin: 0 50%; transform: scaleX(0); }
+  #parcelas { font-size: 72px; font-weight: 500; letter-spacing: -.01em; margin-left: .12em; margin-bottom: -6px; }
+  #valor { font-size: 188px; font-weight: 800; letter-spacing: -.035em; line-height: 1.02;
+    background: linear-gradient(90deg, #79acd6 0%, #43d3b0 48%, #3dfb78 100%); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent; }
+  #avista { font-size: 56px; font-weight: 400; letter-spacing: -.005em; color: rgba(244, 244, 244, .82); margin-top: 26px; margin-left: .06em; }
+  #avista b { font-weight: 600; color: #f6f6f6; }
+</style>
+<div id="cena"><div id="bloco"></div></div>
+<script>
+  (function () {
+    const D = MOTION.duracao, W = MOTION.largura
+    const C = MOTION.campos || {}
+    const txt = (k) => String(C[k] || '').trim()
+    const bloco = document.getElementById('bloco'), cena = document.getElementById('cena')
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+
+    // as linhas (as vazias não existem: só o riscado = um preço cheio riscado sozinho, no meio)
+    const linhas = []
+    function linha(id, html) {
+      const m = document.createElement('div')
+      m.className = 'mascara'
+      const l = document.createElement('div')
+      l.className = 'linha'
+      l.id = id
+      l.innerHTML = html
+      m.appendChild(l)
+      bloco.appendChild(m)
+      linhas.push({ id, el: l })
+      return l
+    }
+    const riscado = txt('riscado'), parcelas = txt('parcelas'), valor = txt('valor'), avista = txt('avista')
+    let traco = null
+    if (riscado) {
+      // risca do primeiro número ou «R$» até o fim («de 12x R$ 629,89» → «12x R$ 629,89»; «Asimov Skills · R$ 700/ano» → «R$ 700/ano»)
+      const k = riscado.search(/\d|R\$/)
+      const a = k > 0 ? riscado.slice(0, k) : '', b = k >= 0 ? riscado.slice(k) : riscado
+      const el = linha('riscado', `${esc(a)}<span class="corte">${esc(b)}<span class="traco"></span></span>`)
+      if (!parcelas && !valor && !avista) el.classList.add('sozinho')
+      traco = el.querySelector('.traco')
+    }
+    if (parcelas) linha('parcelas', esc(parcelas))
+    if (valor) linha('valor', esc(valor))
+    if (avista) linha('avista', esc(avista).replace(/(R\$\s?[\d.,]+)/, '<b>$1</b>'))
+
+    // ---- a fala do plano: em que instante cada linha entra ----
+    const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+    const NUM = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10,
+      onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19,
+      vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100,
+      duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800,
+      novecentos: 900, mil: 1000 }
+    const dito = (n) => (/^\d+/.test(n) ? n.match(/^\d+/)[0] : n in NUM ? String(NUM[n]) : null)
+    // o primeiro número escrito, sem o ponto de milhar ('R$ 2.996,20' → '2996')
+    const escrito = (s) => (String(s).replace(/(\d)\.(?=\d{3})/g, '$1').match(/\d+/) || [])[0] || null
+    // o mesmo número: o escrito começa como o dito ('299' e 'duzentos' → '2'; '12x' e 'doze')
+    const mesmoNumero = (e, d) => !!e && !!d && e.startsWith(d.replace(/0+$/, '') || '0')
+    const fala = (MOTION.fala || []).map((w) => ({ n: norm(w.texto), ini: +w.ini })).filter((w) => w.n && isFinite(w.ini))
+    function naFala(texto, desde) {
+      const e = escrito(texto)
+      for (let j = desde; j < fala.length; j++) if (mesmoNumero(e, dito(fala[j].n))) return j
+      return -1
+    }
+    // sem fala (a galeria): o ritmo da frase-modelo («você paga apenas doze de 299…, ou 2997 à vista»)
+    const tempo = { parcelas: D * 0.2, valor: D * 0.4, avista: D * 0.73 }
+    if (fala.length) {
+      let cur = 0
+      const ip = parcelas ? naFala(parcelas, 0) : -1
+      if (ip >= 0) { tempo.parcelas = fala[ip].ini; cur = ip + 1 }
+      const iv = valor ? naFala(valor, cur) : -1
+      if (iv >= 0) { tempo.valor = fala[iv].ini; cur = iv + 1 }
+      // à vista: no «ou» (a linha começa com ele), senão no número, senão no «vista»
+      let ia = -1
+      if (/^ou\b/i.test(avista)) for (let j = cur; j < fala.length && ia < 0; j++) if (fala[j].n === 'ou') ia = j
+      if (ia < 0 && avista) ia = naFala(avista, cur)
+      if (ia < 0) for (let j = cur; j < fala.length && ia < 0; j++) if (fala[j].n === 'vista') ia = j
+      if (ia >= 0) tempo.avista = fala[ia].ini
+      // a que não casou fica entre as vizinhas
+      if (ip < 0 && iv >= 0) tempo.parcelas = Math.max(0.15, tempo.valor - 0.6)
+      if (iv < 0 && ip >= 0) tempo.valor = tempo.parcelas + 0.5
+    }
+    // nunca antes de o riscado ser lido, nem tão perto do corte que a chegada não caiba
+    const teto = Math.max(0.3, D - 0.7)
+    tempo.parcelas = Math.min(Math.max(tempo.parcelas, 0.35), teto)
+    tempo.valor = Math.min(Math.max(tempo.valor, tempo.parcelas + 0.12), teto)
+    tempo.avista = Math.min(Math.max(tempo.avista, tempo.valor + 0.3), teto)
+
+    document.fonts.ready.then(montar)
+
+    function montar() {
+      // o valor não passa de ~86% da largura
+      const v = document.getElementById('valor')
+      if (v) {
+        let tam = 188
+        while (v.scrollWidth > W * 0.86 && tam > 90) v.style.fontSize = `${(tam -= 4)}px`
+      }
+      const chega = motion.curva(0.25, 0.1, 0.1, 1), aparece = motion.curva(0.2, 0.6, 0.35, 1)
+      const p = (agora, t, d) => Math.max(0, Math.min(1, (agora - t) / d))
+
+      // cada linha sobe de trás da máscara: entrada curta, chegada longa (0,9 s; o valor, 1 s), com um rastro desfocado
+      // que some em ~0,35 s. O riscado já está quase no lugar no 1º quadro (entrou antes do corte) e só termina de
+      // assentar; o traço o risca da esquerda para a direita logo em seguida.
+      const entradas = []
+      linhas.forEach(({ id, el }) => {
+        const h = el.parentNode.offsetHeight
+        if (id === 'riscado') return entradas.push({ el, t: -0.55, dur: 0.9, y0: h, blur: 8 })
+        const t = tempo[id]
+        motion.som(id, t)
+        entradas.push({ el, t, dur: id === 'valor' ? 1 : 0.9, y0: h, blur: id === 'valor' ? 14 : 8 })
+      })
+      const TR = { t: 0.2, dur: 0.5 }
+
+      // o bloco se recentra a cada linha que chega (o que já está na tela fica no meio do palco): anda junto com a linha
+      // nova, na mesma curva, e o riscado sozinho no 1º quadro já está no centro
+      const H0 = bloco.offsetHeight, W0 = bloco.offsetWidth
+      const centro = (vis) => {
+        const els = linhas.filter((l) => vis(l.id)).map((l) => l.el)
+        if (!els.length) return [0, 0]
+        const a = Math.min(...els.map((e) => e.offsetTop)), b = Math.max(...els.map((e) => e.offsetTop + e.offsetHeight))
+        const e0 = Math.min(...els.map((e) => e.offsetLeft)), d = Math.max(...els.map((e) => e.offsetLeft + e.offsetWidth))
+        return [W0 / 2 - (e0 + d) / 2, H0 / 2 - (a + b) / 2]
+      }
+      const ordem = linhas.filter((l) => l.id !== 'riscado').map((l) => ({ id: l.id, t: tempo[l.id] })).sort((x, y) => x.t - y.t)
+      const passos = []
+      let antes = centro((id) => id === 'riscado' || !ordem.length)
+      const y0 = antes
+      ordem.forEach((o, i) => {
+        const vis = new Set(['riscado', ...ordem.slice(0, i + 1).map((x) => x.id)])
+        const alvo = centro((id) => vis.has(id))
+        passos.push({ t: o.t, d: [alvo[0] - antes[0], alvo[1] - antes[1]] })
+        antes = alvo
+      })
+      if (traco) motion.som('risco', TR.t, TR.dur)
+
+      motion.aCada((agora) => {
+        const xy = passos.reduce((acc, s) => {
+          const k = chega(p(agora, s.t, 1))
+          return [acc[0] + s.d[0] * k, acc[1] + s.d[1] * k]
+        }, y0)
+        bloco.style.transform = `translate(calc(-50% + ${xy[0].toFixed(2)}px), calc(-50% + ${xy[1].toFixed(2)}px))`
+        entradas.forEach(({ el, t, dur, y0, blur }) => {
+          const k = p(agora, t, dur)
+          el.style.transform = `translateY(${(y0 * (1 - chega(k))).toFixed(2)}px)`
+          el.style.opacity = agora < t ? 0 : aparece(p(agora, t, 0.3))
+          const b = blur * (1 - aparece(p(agora, t, 0.35)))
+          el.style.filter = b > 0.05 ? `blur(${b.toFixed(2)}px)` : 'none'
+        })
+        if (traco) traco.style.transform = `scaleX(${chega(p(agora, TR.t, TR.dur)).toFixed(4)})`
+      })
+
+      // a cena aproxima devagar do começo ao fim e ainda anda no corte
+      const tl = gsap.timeline({ paused: true })
+      tl.fromTo(cena, { scale: 1 }, { scale: 1.06, duration: D, ease: motion.curva(0.35, 0, 0.65, 0.85) }, 0)
+      tl.to({}, { duration: 0 }, D)
+      motion.pronto(tl)
+    }
+  })()
+</script>

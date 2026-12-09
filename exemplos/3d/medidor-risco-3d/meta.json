@@ -1,0 +1,66 @@
+{
+ "id": "medidor-risco-3d",
+ "nome": "Medidor de risco em 3D",
+ "descricao": "Um medidor de risco de 0 a 100 em 3D (Three.js), no estilo do entrada-saida-3d: uma régua em pé de 20 placas de vidro dentro de uma vitrine de arestas acesas, sobre uma base de metal num chão escuro que reflete; as placas acendem de baixo para cima em verde, âmbar e vermelho, com um anel de luz (o ponteiro) subindo e a nota contando no topo. Primeiro o ponteiro varre a escala inteira (de 0 a 100) e volta ao zero; depois as três recomendações, à direita da régua, na altura da sua faixa, acendem uma a uma na palavra falada (SEGURA, CUIDADO, NÃO INSTALE), com o ponteiro subindo até a faixa; as anteriores ficam acesas mais fracas. A câmera faz um dolly com órbita lenta e sobe junto com o ponteiro.",
+ "fundo": "chuva",
+ "duracao": 6.6,
+ "campos": {
+  "seguro": {
+   "tipo": "texto",
+   "rotulo": "Recomendação verde",
+   "padrao": "segura"
+  },
+  "cuidado": {
+   "tipo": "texto",
+   "rotulo": "Recomendação âmbar",
+   "padrao": "cuidado"
+  },
+  "nao_instale": {
+   "tipo": "texto",
+   "rotulo": "Recomendação vermelha",
+   "padrao": "não instale"
+  },
+  "palavra_seguro": {
+   "tipo": "texto",
+   "rotulo": "Palavra da fala em que o verde acende",
+   "padrao": "segura"
+  },
+  "palavra_cuidado": {
+   "tipo": "texto",
+   "rotulo": "Palavra da fala em que o âmbar acende",
+   "padrao": "cuidado"
+  },
+  "palavra_nao": {
+   "tipo": "texto",
+   "rotulo": "Palavra da fala em que o vermelho acende",
+   "padrao": "instalar"
+  }
+ },
+ "sons": {
+  "sobe": {
+   "rotulo": "O ponteiro varre de 0 a 100",
+   "som": "counting-results-01",
+   "intensidade": "baixo"
+  },
+  "volta": {
+   "rotulo": "O ponteiro volta ao zero",
+   "som": "whoosh-fast-swipe-05",
+   "intensidade": "baixo"
+  },
+  "seguro": {
+   "rotulo": "Acende SEGURA",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  },
+  "cuidado": {
+   "rotulo": "Acende CUIDADO",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  },
+  "nao": {
+   "rotulo": "Acende NÃO INSTALE",
+   "som": "ui-pop-04",
+   "intensidade": "baixo"
+  }
+ }
+}

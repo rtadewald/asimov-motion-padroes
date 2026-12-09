@@ -1,0 +1,51 @@
+{
+ "id": "preco-oferta",
+ "nome": "Preço da oferta",
+ "descricao": "O preço tipográfico das VSLs: o preço cheio pequeno, riscado por um traço; depois «12x» e o valor grande num degradê azul→verde, cada linha subindo de trás de uma máscara no instante em que é dita; por fim a condição à vista. A cena aproxima devagar até o corte. Só com o campo riscado, vira um preço cheio riscado sozinho (ex.: «Asimov Skills · R$ 700/ano»).",
+ "fundo": "chuva",
+ "duracao": 6.3,
+ "campos": {
+  "riscado": {
+   "tipo": "texto",
+   "rotulo": "Preço cheio (riscado)",
+   "padrao": "de 12x R$ 629,89"
+  },
+  "parcelas": {
+   "tipo": "texto",
+   "rotulo": "Parcelas",
+   "padrao": "12x"
+  },
+  "valor": {
+   "tipo": "texto",
+   "rotulo": "Valor em destaque",
+   "padrao": "R$ 299,03"
+  },
+  "avista": {
+   "tipo": "texto",
+   "rotulo": "À vista",
+   "padrao": "ou R$ 2.996,20 à vista"
+  }
+ },
+ "sons": {
+  "risco": {
+   "rotulo": "O traço que risca",
+   "som": "highlighter-draw-01",
+   "intensidade": "baixo"
+  },
+  "parcelas": {
+   "rotulo": "As parcelas",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  },
+  "valor": {
+   "rotulo": "O valor em destaque",
+   "som": "ui-pop-03",
+   "intensidade": "medio"
+  },
+  "avista": {
+   "rotulo": "À vista",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  }
+ }
+}

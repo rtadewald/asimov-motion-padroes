@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Automação diária em 3D</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../../../shared/fonts.css">
+<style>
+@font-face { font-family: "SF Pro"; font-weight: 100 900; src: local("SF Pro"), local("SF Pro Display"), local("SF Pro Text"); }
+@font-face { font-family: "SF Pro Rounded"; font-weight: 100 900; src: local("SF Pro Rounded"); }
+@font-face { font-family: "SF Mono"; font-weight: 100 900; src: local("SF Mono"), local("Menlo"); }
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050505}
+#fundo{position:fixed;inset:0;overflow:hidden}
+#palco{position:absolute;top:0;left:0;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;transform-origin:0 0}
+</style>
+<script>
+window.MOTION = {"duracao": 6.0, "largura": 1080, "altura": 1920, "campos": {"rotulo": "TODO DIA · 7:00", "hora": "7:00", "palavra_laco": "automações", "palavra_hora": "dia"}, "fala": []}
+// um motion em 3D desenha só na resolução que aparece na janela
+MOTION.pr = Math.max(0.5, Math.min(2, (window.devicePixelRatio || 1) * Math.min(innerWidth / 1080, innerHeight / 1920) || 1))
+</script>
+<script src="../../../shared/gsap.min.js"></script>
+<script src="../../../shared/runtime.js"></script>
+</head><body>
+<div id="fundo"><video src="../../../shared/chuva.mp4" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video></div>
+<div id="palco">
+<script type="application/json" id="preset">{"nome": "Automação diária em 3D", "descricao": "A automação que roda todo dia de manhã, em 3D (Three.js), no palco da vitrine (o fundo #0b0b0c com a grade de 120 px, sem emenda) e com o material dos cerebro-*-3d: um relógio de vidro com as arestas acesas no coral do Claude, de pé numa base de metal sobre o chão que reflete, os ponteiros andando de 6:15 até a hora do campo. Atrás dele, no horizonte do chão, o sol nasce devagar (o reflexo dele no chão). Na palavra 'automações' um laço de luz (uma seta circular inclinada) se desenha em volta do relógio pela ponta da seta e passa a girar sozinho até o corte. Na palavra 'dia' (de 'todo dia de manhã') o sol termina de nascer, o ponteiro chega às 7:00 com um pulso (uma onda de luz sai do aro) e o rótulo TODO DIA · 7:00 acende no chão. Já está na tela no 1º quadro; a câmera orbita devagar até o corte. No vertical a cena fica nos ~65% de cima (13% a 68%), o ator embaixo; a legenda vai em 0,87.", "fundo": "chuva", "duracao": 6.0, "miniatura": 5.6, "a_revisar": true, "sons": {"laco": {"rotulo": "O laço de luz se desenha em volta do relógio", "som": "highlighter-draw-01", "intensidade": "baixo"}, "sol": {"rotulo": "O sol termina de nascer (sobe até o pulso)", "som": "riser-03", "intensidade": "baixo"}, "hora": {"rotulo": "O ponteiro chega às 7:00 com um pulso e o rótulo acende", "som": "correct-ding-02", "intensidade": "baixo"}}, "projeto": "claude-code-para-todos"}</script>
+<script type="application/json" id="campos">{"rotulo": {"tipo": "texto", "rotulo": "Rótulo no chão (vazio: sem rótulo)", "padrao": "TODO DIA · 7:00"}, "hora": {"tipo": "texto", "rotulo": "A hora em que os ponteiros chegam (h:mm)", "padrao": "7:00"}, "palavra_laco": {"tipo": "texto", "rotulo": "Palavra em que o laço de luz acende", "padrao": "automações"}, "palavra_hora": {"tipo": "texto", "rotulo": "Palavra do pulso (o sol nascido, o ponteiro na hora)", "padrao": "dia"}}</script>
+<script type="importmap">{"imports": {"three": "../../../shared/three/three.module.min.js", "three/addons/": "../../../shared/three/addons/"}}</script>
+<style>
+  /* o palco da vitrine (o mesmo fundo e a mesma grade dos cerebro-*-3d, sem emenda) e, no canvas de cima, a linguagem do
+   * entrada-saida-3d: vidro de arestas acesas e metal, um chão que só reflete, bloom e a câmera sempre andando */
+  #ad3d { position: absolute; inset: 0; overflow: hidden; background: #0b0b0c; }
+  #grade { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+    background-size: 120px 120px; background-position: -1px 40px; }
+  #ad3d canvas { position: absolute; left: 0; display: block; }
+  .rot3d { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: Inter, sans-serif; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .16em; color: #fff; will-change: transform, opacity; opacity: 0;
+    text-shadow: 0 0 18px rgba(255, 255, 255, .35); }
+</style>
+<div id="ad3d">
+  <div id="grade"></div>
+  <div class="rot3d" id="rot"></div>
+</div>
+<script type="module">
+  import * as THREE from 'three'
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+  import { Reflector } from 'three/addons/objects/Reflector.js'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+  import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
+
+  const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+  const C = MOTION.campos || {}
+  const txt = (k, p) => String(C[k] == null || C[k] === '' ? p : C[k])
+  const alto = H > W // o vertical da vitrine (1080×1920, o ator embaixo numa janela); senão, a dividida (1080×960)
+  const raiz = document.getElementById('ad3d')
+  const rot = document.getElementById('rot')
+  const textoRot = C.rotulo == null ? 'TODO DIA · 7:00' : String(C.rotulo).trim() // vazio: sem o rótulo
+  rot.textContent = textoRot
+  // a hora em que os ponteiros chegam (h:mm); eles começam 45 min antes
+  const mHora = /(\d{1,2})\s*[:h]\s*(\d{2})?/.exec(txt('hora', '7:00')) || [0, 7, 0]
+  const HORA = ((+mHora[1] % 12) + (+(mHora[2] || 0)) / 60) || 12
+  const HORA0 = HORA - 0.75
+
+  // o canvas: no vertical, a faixa de cima da vitrine (entre a barra do Instagram, 13%, e a cabeça do ator, 68%)
+  const Y0 = alto ? Math.round(H * 0.13) : 0
+  const AH = alto ? Math.round(H * 0.68) - Y0 : H
+
+  // ── o palco ──
+  const pr = MOTION.pr || Math.min(2, window.devicePixelRatio || 1)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(pr)
+  renderer.setSize(W, AH)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  const EXPO = 0.9
+  renderer.toneMappingExposure = EXPO
+  renderer.domElement.style.top = `${Y0}px`
+  raiz.insertBefore(renderer.domElement, raiz.children[1])
+
+  // o fundo do canvas é a mesma grade da vitrine, no mesmo lugar, com a cor pré-compensada do ACES (o OutputPass aplica
+  // o tone mapping no quadro inteiro): na tela sai exatamente #0b0b0c e as linhas de 1 px, sem emenda com o HTML em volta
+  const lin = (s) => s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+  const srgb = (l) => l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055
+  const antesDoAces = (s8) => {
+    const L = lin(s8 / 255), a = 0.0245786, b = 0.000090537, c = 0.983729, d = 0.4329510, e = 0.238081
+    const A = 1 - L * c, B = a - L * d, Cq = -(b + L * e)
+    const v = (-B + Math.sqrt(B * B - 4 * A * Cq)) / (2 * A)
+    return Math.max(0, v * 0.6 / EXPO)
+  }
+  const css = (r, g, b) => `rgb(${[r, g, b].map((x) => Math.round(srgb(antesDoAces(x)) * 255)).join(',')})`
+  const FUNDO = [11, 11, 12], LINHA = [26, 26, 27] // #0b0b0c e a linha (branco a 6% por cima dele)
+  const desenharGrade = (cor) => {
+    const c = document.createElement('canvas'); c.width = Math.round(W * pr); c.height = Math.round(AH * pr)
+    const g = c.getContext('2d')
+    g.fillStyle = cor(FUNDO); g.fillRect(0, 0, c.width, c.height)
+    g.fillStyle = cor(LINHA)
+    const lp = Math.max(1, Math.round(pr))
+    for (let y = ((40 - Y0) % 120 + 120) % 120; y < AH; y += 120) g.fillRect(0, Math.round(y * pr), c.width, lp)
+    for (let x = 119; x < W; x += 120) g.fillRect(Math.round(x * pr), 0, lp, c.height)
+    const t = new THREE.CanvasTexture(c)
+    t.minFilter = t.magFilter = THREE.NearestFilter
+    t.generateMipmaps = false
+    return t
+  }
+  const gradeTex = desenharGrade((v) => css(...v))
+  gradeTex.colorSpace = THREE.SRGBColorSpace
+  const cena = new THREE.Scene()
+  cena.background = gradeTex
+  const corFundo = new THREE.Color().setRGB(...FUNDO.map(antesDoAces), THREE.LinearSRGBColorSpace)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  cena.environmentIntensity = 0.35
+
+  const cam = new THREE.PerspectiveCamera(30, W / AH, 0.1, 120)
+
+  // a luz: uma de cima, suave, e um contra-luz quente (o sol, atrás)
+  const topo = new THREE.SpotLight(0xffffff, 110, 30, 0.6, 0.85, 1.6)
+  topo.position.set(0, 11, 4)
+  topo.target.position.set(0, 0, 0.3)
+  cena.add(topo, topo.target)
+  const contra = new THREE.DirectionalLight(0xffb48a, 0.3)
+  contra.position.set(0, 3, -8)
+  cena.add(contra)
+  cena.add(new THREE.AmbientLight(0xffffff, 0.08))
+
+  // ── o chão: só o reflexo (somado por cima da grade, que continua à mostra), apagando nas bordas ──
+  const pocas = [], semReflexo = []
+  const espelho = new Reflector(new THREE.PlaneGeometry(24, 24), {
+    textureWidth: Math.round(W * pr * 0.6), textureHeight: Math.round(AH * pr * 0.6), color: 0xffffff, clipBias: 0.003,
+  })
+  espelho.rotation.x = -Math.PI / 2
+  espelho.material.vertexShader = espelho.material.vertexShader
+    .replace('void main() {', 'varying vec2 vPlano;\nvoid main() {\nvPlano = position.xy;')
+  espelho.material.fragmentShader = espelho.material.fragmentShader
+    .replace('void main() {', 'varying vec2 vPlano;\nvoid main() {')
+    .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
+      // a elipse do reflexo vai mais longe para trás (o sol no horizonte se reflete no chão até o relógio)
+      'vec2 q = vPlano / vec2(4.8, vPlano.y > 0.0 ? 8.5 : 3.0);\nfloat r = length(q);\nfloat fy = smoothstep(0.0, uFundo, gl_FragCoord.y);\ngl_FragColor = vec4(base.rgb * 0.26 * (1.0 - smoothstep(0.3, 1.0, r)) * fy, 1.0);')
+    .replace('varying vec2 vPlano;', 'varying vec2 vPlano;\nuniform float uFundo;')
+  espelho.material.uniforms.uFundo = { value: AH * pr * 0.2 } // o reflexo some antes da borda de baixo do canvas
+  espelho.material.transparent = true
+  espelho.material.blending = THREE.AdditiveBlending
+  espelho.material.depthWrite = false
+  // o horizonte: um plano invisível que só escreve profundidade, logo abaixo do chão (esconde o sol que ainda não nasceu)
+  const horizonte = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshBasicMaterial({ colorWrite: false }))
+  horizonte.rotation.x = -Math.PI / 2
+  horizonte.position.y = -0.004
+  horizonte.renderOrder = -1
+  cena.add(horizonte)
+  semReflexo.push(horizonte)
+  {
+    const orig = espelho.onBeforeRender
+    espelho.onBeforeRender = function (...a) {
+      cena.background = null
+      pocas.forEach((p) => { p.visible = false })
+      const vis = semReflexo.map((m) => m.visible)
+      semReflexo.forEach((m) => { m.visible = false })
+      orig.apply(this, a)
+      cena.background = gradeTex
+      pocas.forEach((p) => { p.visible = true })
+      semReflexo.forEach((m, i) => { m.visible = vis[i] })
+    }
+  }
+  cena.add(espelho)
+  cena.fog = new THREE.Fog(corFundo, 13, 32)
+
+  const tex = (w, h, f) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    f(c.getContext('2d'))
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    return t
+  }
+  const radial = (stops) => tex(256, 256, (g) => {
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    stops.forEach(([p, a]) => gr.addColorStop(p, typeof a === 'string' ? a : `rgba(255,255,255,${a})`))
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+  })
+  const poca = radial([[0, 0.55], [0.45, 0.16], [1, 0]])
+  const halo = radial([[0, 1], [0.18, 0.55], [0.5, 0.12], [1, 0]])
+  const pocaEm = (x, z, tam, cor, op) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(tam, tam), new THREE.MeshBasicMaterial({ map: poca, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, color: cor, opacity: op }))
+    p.rotation.x = -Math.PI / 2
+    p.position.set(x, 0.004, z)
+    cena.add(p)
+    pocas.push(p)
+    return p
+  }
+
+  const CORAL = new THREE.Color(0xd97757), BRANCO = new THREE.Color(0xdfe8f5), PESSEGO = new THREE.Color(1.25, 0.72, 0.55)
+  const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+  const lim = (x) => Math.max(0, Math.min(1, x))
+
+  // ── os tempos: presos às palavras ditas; sem a fala, na proporção do plano (6,0 s) ──
+  const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+  const fala = (MOTION.fala || []).map((w) => ({ n: norm(w.texto), ini: w.ini })).filter((w) => w.n)
+  const quando = (k, p, padrao) => {
+    const alvo = norm(txt(k, p))
+    const f = fala.filter((w) => w.n === alvo || (alvo.length > 3 && w.n.startsWith(alvo.slice(0, -1))))
+    return f.length ? Math.max(0.3, Math.min(D - 0.45, f[0].ini)) : padrao * D / 6
+  }
+  const tLaco = quando('palavra_laco', 'automações', 1.5)
+  const tHora = Math.max(tLaco + 1.2, quando('palavra_hora', 'dia', 5.0))
+  const TRACO = 0.6 // o laço se desenhando, pela ponta da seta
+
+  // ════ o relógio: um disco de vidro de pé numa base de metal ════
+  const CY = 1.5, R = 1.0, ESP = 0.16 // o centro, o raio e a espessura
+  const relogio = new THREE.Group()
+  relogio.position.y = CY
+  cena.add(relogio)
+  const vidro = new THREE.Mesh(new THREE.CylinderGeometry(R, R, ESP, 128, 1),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.035, roughness: 0.06, metalness: 0,
+      depthWrite: false, envMapIntensity: 0.25, side: THREE.FrontSide }))
+  vidro.rotation.x = Math.PI / 2
+  relogio.add(vidro)
+  // as arestas acesas: o aro da frente e o de trás, em coral; um aro interno fino, branco e fraco
+  const matAro = new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(2) })
+  const geoAro = new THREE.TorusGeometry(R, 0.02, 12, 200)
+  for (const z of [ESP / 2, -ESP / 2]) {
+    const a = new THREE.Mesh(geoAro, matAro); a.position.z = z; relogio.add(a)
+  }
+  const matMostrador = new THREE.MeshBasicMaterial({ color: BRANCO.clone().multiplyScalar(0.9), transparent: true, opacity: 0.85 })
+  // as marcas das horas (12, 3, 6 e 9 mais longas)
+  for (let i = 0; i < 12; i++) {
+    const maior = i % 3 === 0
+    const m = new THREE.Mesh(new THREE.BoxGeometry(maior ? 0.04 : 0.024, maior ? 0.17 : 0.1, 0.012), matMostrador)
+    const a = (i / 12) * Math.PI * 2, rr = R * 0.84 - (maior ? 0.035 : 0)
+    m.position.set(Math.sin(a) * rr, Math.cos(a) * rr, ESP / 2 - 0.01)
+    m.rotation.z = -a
+    relogio.add(m)
+  }
+  // os ponteiros (o pivô no centro)
+  const ponteiro = (comp, larg, z, mat) => {
+    const geo = new THREE.BoxGeometry(larg, comp + 0.12, 0.016)
+    geo.translate(0, (comp + 0.12) / 2 - 0.12, 0)
+    const m = new THREE.Mesh(geo, mat)
+    m.position.z = z
+    relogio.add(m)
+    return m
+  }
+  const matPont = new THREE.MeshBasicMaterial({ color: PESSEGO.clone().multiplyScalar(1.15) })
+  const pHora = ponteiro(0.5, 0.06, ESP / 2 + 0.012, matPont)
+  const pMin = ponteiro(0.74, 0.04, ESP / 2 + 0.03, matPont)
+  const matSeg = new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(1.8) })
+  const pSeg = ponteiro(0.8, 0.014, ESP / 2 + 0.046, matSeg)
+  const pino = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 32),
+    new THREE.MeshStandardMaterial({ color: 0x3a3631, metalness: 0.9, roughness: 0.3 }))
+  pino.rotation.x = Math.PI / 2
+  pino.position.z = ESP / 2 + 0.058
+  relogio.add(pino)
+  // a onda do pulso: um aro que sai do relógio e apaga
+  const matOnda = new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(2.4), transparent: true, opacity: 0, depthWrite: false,
+    blending: THREE.AdditiveBlending })
+  const onda = new THREE.Mesh(new THREE.TorusGeometry(R, 0.016, 10, 200), matOnda)
+  relogio.add(onda)
+  // a base de metal (grafite quente) com o filete de luz coral na frente, e o pescoço que segura o disco
+  const BASE_H = 0.3
+  const matMetal = new THREE.MeshStandardMaterial({ color: 0x3a3631, metalness: 0.85, roughness: 0.32 })
+  const base = new THREE.Mesh(new RoundedBoxGeometry(1.7, BASE_H, 0.8, 3, 0.06), matMetal)
+  base.position.y = BASE_H / 2
+  cena.add(base)
+  const pescoco = new THREE.Mesh(new RoundedBoxGeometry(0.3, CY - R - BASE_H + 0.06, 0.12, 2, 0.03), matMetal)
+  pescoco.position.y = BASE_H + (CY - R - BASE_H + 0.06) / 2 - 0.02
+  cena.add(pescoco)
+  const filete = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.022, 0.01), new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(1.7) }))
+  filete.position.set(0, BASE_H * 0.36, 0.406)
+  cena.add(filete)
+  const pocaBase = pocaEm(0, 0, 4.2, 0x7d8796, 0.5)
+
+  // ════ o sol: nasce no horizonte, atrás e à direita do relógio ════
+  // fica "no infinito": a cada quadro é posto a SD da câmera, num ângulo fixo da direção em que ela olha (a órbita não o
+  // arrasta pela tela); o plano do horizonte, invisível, esconde a parte que ainda não nasceu
+  const SD = 40, SR = 3.4 // a distância e o raio
+  const sol = new THREE.Group()
+  cena.add(sol)
+  const discoSol = new THREE.Mesh(new THREE.CircleGeometry(SR, 128), new THREE.MeshBasicMaterial({
+    map: radial([[0, 'rgba(255,236,214,1)'], [0.5, 'rgba(255,190,138,1)'], [0.86, 'rgba(234,134,96,1)'], [0.96, 'rgba(217,119,87,0.7)'], [1, 'rgba(217,119,87,0)']]),
+    transparent: true, depthWrite: false, fog: false }))
+  sol.add(discoSol)
+  const matHaloSol = new THREE.SpriteMaterial({ map: halo, color: 0xff9a66, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.4, fog: false })
+  const haloSol = new THREE.Sprite(matHaloSol)
+  haloSol.scale.setScalar(SR * 5)
+  haloSol.position.z = -0.1
+  sol.add(haloSol)
+  // a aurora: um brilho largo e baixo no horizonte (a metade de baixo escondida pelo chão), que esquenta com o sol
+  const matAurora = new THREE.SpriteMaterial({ map: halo, color: 0xd97757, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false })
+  const aurora = new THREE.Sprite(matAurora)
+  aurora.scale.set(70, 16, 1)
+  cena.add(aurora)
+  // a linha do horizonte: um fio de luz quente, de frente para a câmera, que some nas pontas
+  const matLinha = new THREE.MeshBasicMaterial({ map: tex(512, 8, (g) => {
+    const gr = g.createLinearGradient(0, 0, 512, 0)
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 8)
+  }), color: 0xffa577, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false })
+  const linha = new THREE.Mesh(new THREE.PlaneGeometry(90, 0.08), matLinha)
+  cena.add(linha)
+  // o caminho do sol no chão que reflete: uma faixa quente deitada, do horizonte até perto do relógio
+  const matCaminho = new THREE.MeshBasicMaterial({ map: tex(64, 512, (g) => {
+    const gv = g.createLinearGradient(0, 0, 0, 512)
+    gv.addColorStop(0, 'rgba(255,255,255,0.9)'); gv.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gv.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = gv; g.fillRect(0, 0, 64, 512)
+    g.globalCompositeOperation = 'destination-in'
+    const gh = g.createLinearGradient(0, 0, 64, 0)
+    gh.addColorStop(0, 'rgba(0,0,0,0)'); gh.addColorStop(0.5, 'rgba(0,0,0,1)'); gh.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = gh; g.fillRect(0, 0, 64, 512)
+  }), color: 0xff9a66, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false })
+  const caminho = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), matCaminho)
+  caminho.rotation.order = 'YXZ'
+  cena.add(caminho)
+  semReflexo.push(linha, caminho)
+  const vOlhar = new THREE.Vector3(), vSol = new THREE.Vector3()
+  function porSol(ySol, ang) {
+    vOlhar.set(vAlvo.x - cam.position.x, 0, vAlvo.z - cam.position.z).normalize()
+    vOlhar.applyAxisAngle(CIMA, -ang) // ang > 0: à direita
+    vSol.set(cam.position.x + vOlhar.x * SD, 0, cam.position.z + vOlhar.z * SD)
+    const rotY = Math.atan2(-vOlhar.x, -vOlhar.z) // de frente para a câmera
+    sol.position.set(vSol.x, ySol, vSol.z); sol.rotation.set(0, rotY, 0)
+    aurora.position.set(vSol.x - vOlhar.x * 0.5, 0, vSol.z - vOlhar.z * 0.5)
+    linha.position.set(vSol.x - vOlhar.x * 0.3, 0.04, vSol.z - vOlhar.z * 0.3); linha.rotation.set(0, rotY, 0)
+    // o caminho: do pé do sol até ~4 m da câmera, deitado no chão
+    const L = SD - 6
+    caminho.scale.set(SR * 1.3, L, 1)
+    caminho.position.set(vSol.x - vOlhar.x * L / 2, 0.01, vSol.z - vOlhar.z * L / 2)
+    caminho.rotation.set(-Math.PI / 2, rotY, 0)
+  }
+
+  // ════ o laço de luz: uma seta circular inclinada em volta do relógio, desenhada pela ponta ════
+  const RL = 1.45, VOLTA = 0.8 // o raio e o quanto da volta o traço cobre
+  class Arco extends THREE.Curve {
+    getPoint(t, alvo = new THREE.Vector3()) {
+      const a = Math.PI * 0.75 - t * VOLTA * Math.PI * 2 // no sentido do relógio
+      return alvo.set(Math.cos(a) * RL, Math.sin(a) * RL, 0)
+    }
+  }
+  const arco = new Arco()
+  const SEG = 240, RAD = 8
+  const lacoInc = new THREE.Group() // a inclinação (o laço passa na frente embaixo e atrás em cima)
+  lacoInc.position.y = CY + 0.12
+  lacoInc.rotation.set(-0.4, 0.5, 0.12)
+  cena.add(lacoInc)
+  const lacoGiro = new THREE.Group() // o giro, no plano do laço
+  lacoInc.add(lacoGiro)
+  const geoLaco = new THREE.TubeGeometry(arco, SEG, 0.024, RAD, false)
+  // o traço vai apagando para o rabo (o brilho se concentra na seta)
+  {
+    const n = geoLaco.attributes.position.count, cores = new Float32Array(n * 3)
+    for (let i = 0; i < n; i++) {
+      const u = Math.floor(i / (RAD + 1)) / SEG
+      const k = 0.18 + 0.82 * Math.pow(u, 1.4)
+      cores[i * 3] = k; cores[i * 3 + 1] = k; cores[i * 3 + 2] = k
+    }
+    geoLaco.setAttribute('color', new THREE.BufferAttribute(cores, 3))
+  }
+  const matLaco = new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(2.6), vertexColors: true })
+  const laco = new THREE.Mesh(geoLaco, matLaco)
+  geoLaco.setDrawRange(0, 0)
+  lacoGiro.add(laco)
+  const seta = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 24), new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(3) }))
+  seta.visible = false
+  lacoGiro.add(seta)
+  const brilhoSeta = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: CORAL, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }))
+  brilhoSeta.scale.setScalar(0.9)
+  lacoGiro.add(brilhoSeta)
+  const pocaLaco = pocaEm(0, 0.1, 4.6, CORAL, 0)
+  const vTan = new THREE.Vector3(), CIMA = new THREE.Vector3(0, 1, 0)
+
+  // ── a câmera: órbita lenta e um dolly que chega devagar, ainda andando no corte ──
+  const meiaV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), meiaW = meiaV * (W / AH)
+  const distPara = (hw, hv) => Math.max(hw / meiaW, hv / meiaV)
+  const anda = motion.curva(0.3, 0.05, 0.4, 0.82)
+  const dist0 = distPara(2.35, 1.7), dist1 = distPara(2.05, 1.5)
+  const vAlvo = new THREE.Vector3()
+  function camera(t) {
+    const p = anda(lim(t / D))
+    const dist = dist0 + (dist1 - dist0) * p
+    const az = 0.3 - 0.46 * p
+    const el = 0.15 - 0.03 * p
+    vAlvo.set(0, 1.42 + 0.05 * p, 0)
+    cam.position.set(vAlvo.x + Math.sin(az) * Math.cos(el) * dist, vAlvo.y + Math.sin(el) * dist, vAlvo.z + Math.cos(az) * Math.cos(el) * dist)
+    cam.lookAt(vAlvo)
+    cam.updateMatrixWorld()
+  }
+
+  // ── o pós: bloom; as bordas de cima e de baixo do canvas voltam à grade da vitrine (sem corte reto na emenda) ──
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * pr, AH * pr, { type: THREE.HalfFloatType, samples: 4 })) // MSAA: o composer ignora o antialias do renderer
+  composer.setPixelRatio(pr)
+  composer.setSize(W, AH)
+  composer.addPass(new RenderPass(cena, cam))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, AH), 0.5, 0.42, 0.74))
+  composer.addPass(new OutputPass())
+  const gradeFinal = desenharGrade((v) => `rgb(${v})`)
+  gradeFinal.colorSpace = THREE.NoColorSpace
+  gradeFinal.flipY = true
+  composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, tGrade: { value: gradeFinal }, uBaixo: { value: alto ? 0.12 : 0.06 }, uCima: { value: alto ? 0.07 : 0.03 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tGrade; uniform float uBaixo; uniform float uCima; varying vec2 vUv;
+      void main() {
+        float m = smoothstep(0.0, uBaixo, vUv.y) * smoothstep(0.0, uCima, 1.0 - vUv.y);
+        gl_FragColor = mix(texture2D(tGrade, vUv), texture2D(tDiffuse, vUv), m);
+      }`,
+  }))
+
+  // ── o rótulo: no alto do palco, na hora ──
+  let tamRot = 40
+  rot.style.fontSize = `${tamRot}px`
+
+  // ── a cena num instante ──
+  const sobe = motion.curva(0.3, 0.0, 0.35, 1) // o sol: devagar no começo, termina de nascer no pulso
+  const corre = motion.curva(0.42, 0, 0.62, 0.92) // os ponteiros: chegam à hora ainda andando (o pulso é a chegada)
+  function desenhar(t) {
+    camera(t)
+    // o pulso da hora
+    const fH = t >= tHora ? Math.exp(-(t - tHora) / 0.4) : 0
+    const qH = lim((t - tHora) / 0.9)
+    // os ponteiros: de 45 min antes até a hora; depois, um pequeno balanço do minuto e o segundo segue
+    const pc = lim(t / tHora)
+    let h = HORA0 + (HORA - HORA0) * corre(pc)
+    if (t > tHora) h = HORA + (0.6 / 60) * Math.exp(-(t - tHora) / 0.12) * Math.sin((t - tHora) * 26)
+    pMin.rotation.z = -((h % 1) * Math.PI * 2)
+    pHora.rotation.z = -((h % 12) / 12) * Math.PI * 2
+    pSeg.rotation.z = -(Math.PI * 2) * (3.2 * corre(pc) + 0.14 * t)
+    matAro.color.copy(CORAL).multiplyScalar(1.9 + 1.1 * fH)
+    matPont.color.copy(PESSEGO).multiplyScalar(1.1 + 0.5 * fH)
+    onda.scale.setScalar(1 + 0.75 * CASA(qH))
+    matOnda.opacity = t >= tHora ? 0.75 * (1 - qH) * (1 - qH) : 0
+    relogio.rotation.y = 0.05 * Math.sin(t * 0.7)
+    // o sol: sobe do horizonte até o pulso e segue subindo bem devagar até o corte
+    const ps = sobe(lim(t / tHora))
+    porSol(-SR * 0.86 + SR * 1.5 * ps + 0.25 * lim((t - tHora) / Math.max(0.3, D - tHora)), 0.17 - 0.03 * (t / D))
+    discoSol.material.color.setRGB(0.75 + 0.3 * ps + 0.2 * fH, 0.62 + 0.26 * ps + 0.16 * fH, 0.58 + 0.2 * ps + 0.12 * fH)
+    matHaloSol.opacity = 0.14 + 0.26 * ps + 0.14 * fH
+    matAurora.opacity = 0.1 + 0.22 * ps + 0.06 * fH
+    matLinha.opacity = 0.3 + 0.45 * ps
+    matCaminho.opacity = 0.05 + 0.16 * ps + 0.06 * fH
+    contra.intensity = 0.1 + 0.15 * ps
+    // o laço: desenhado pela ponta da seta em 'automações'; depois gira sozinho, sem parar
+    const q = CASA(lim((t - tLaco) / TRACO))
+    geoLaco.setDrawRange(0, Math.floor(q * SEG) * RAD * 6)
+    const viva = q > 0.004
+    seta.visible = viva
+    if (viva) {
+      arco.getPoint(q, seta.position)
+      arco.getTangent(q, vTan)
+      seta.quaternion.setFromUnitVectors(CIMA, vTan)
+      seta.scale.setScalar(0.6 + 0.4 * lim(q * 3))
+      brilhoSeta.position.copy(seta.position)
+    }
+    const fL = t >= tLaco + TRACO * 0.8 ? Math.exp(-(t - tLaco - TRACO * 0.8) / 0.4) : 0
+    brilhoSeta.material.opacity = viva ? 0.3 + 0.35 * fL + 0.2 * fH : 0
+    const tg = Math.max(0, t - tLaco - TRACO * 0.55) // o giro arranca suave e fica constante
+    lacoGiro.rotation.z = -(1.25 * (tg - 0.5 * (1 - Math.exp(-tg / 0.5)))) // rad/s, no sentido do relógio (o da seta)
+    matLaco.color.copy(CORAL).multiplyScalar(2.1 + 1.2 * fL + 0.6 * fH)
+    pocaLaco.material.opacity = 0.16 * q + 0.12 * fH
+    pocaBase.material.color.set(0x7d8796).lerp(CORAL, 0.35 * q)
+    // o rótulo no chão, na hora
+    if (textoRot) {
+      const eR = CASA(lim((t - tHora - 0.02) / 0.8))
+      rot.style.transform = `translate(${((W - rot.offsetWidth) / 2).toFixed(1)}px, ${(Y0 + (alto ? 40 : 34) + 14 * (1 - eR)).toFixed(1)}px) scale(${(0.95 + 0.05 * eR).toFixed(3)})`
+      rot.style.opacity = eR.toFixed(3)
+      rot.style.textShadow = `0 0 ${(16 + 22 * fH).toFixed(0)}px rgba(217,119,87,${(0.5 + 0.4 * fH).toFixed(2)})`
+    }
+    composer.render()
+  }
+
+  // ── a timeline (quem manda no tempo é o app) ──
+  Promise.all([document.fonts.load('600 40px Inter')]).catch(() => null).then(() => document.fonts.ready).then(() => {
+    while (rot.offsetWidth > W - 120 && tamRot > 28) { tamRot -= 2; rot.style.fontSize = `${tamRot}px` }
+    const tl = gsap.timeline({ paused: true })
+    tl.to({}, { duration: D }, 0)
+    motion.som('laco', tLaco, TRACO)
+    motion.som('sol', Math.max(0, tHora - 1.22), Math.min(1.27, tHora + 0.05))
+    motion.som('hora', tHora)
+    motion.aCada(desenhar)
+    motion.pronto(tl)
+  })
+</script>
+
+</div>
+<script>
+(function () {
+  var W = 1080, H = 1920, palco = document.getElementById('palco')
+  var caber = function () {
+    var s = Math.min(innerWidth / W, innerHeight / H)
+    palco.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')'
+  }
+  addEventListener('resize', caber); caber()
+  // a cena anda sozinha em loop: a duração + 0,6 s parada no fim
+  var ini = performance.now(), ocupado = false
+  var passo = function (agora) {
+    if (!ocupado && window.__ir) {
+      ocupado = true
+      window.__ir(((agora - ini) / 1000) % (MOTION.duracao + 0.6)).then(function () { ocupado = false })
+    }
+    requestAnimationFrame(passo)
+  }
+  requestAnimationFrame(passo)
+})()
+</script>
+</body></html>

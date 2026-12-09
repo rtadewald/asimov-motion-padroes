@@ -1,0 +1,31 @@
+{
+ "id": "entrada-saida-3d",
+ "nome": "Entrada e saída em 3D",
+ "descricao": "O entrada-saida refeito em 3D (Three.js), no estilo dos motions do Alex Ziskind: duas caixas de vidro com as arestas acesas sobre bases de metal, num chão escuro que reflete. Na entrada (o que a IA lê) as placas de tokens âmbar caem uma a uma e acendem, rápido no começo e devagar até quase encher; na saída (o que ela escreve) cai uma placa azul só. A câmera faz um dolly com órbita lenta e puxa para a entrada; os rótulos ficam no chão, em caixa alta, e acendem na palavra falada.",
+ "fundo": "chuva",
+ "duracao": 5.2,
+ "campos": {
+  "rotulo_entrada": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da entrada (a caixa cheia)",
+   "padrao": "o que ele lê"
+  },
+  "rotulo_saida": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da saída (a placa só)",
+   "padrao": "o que ele escreve"
+  }
+ },
+ "sons": {
+  "entrada": {
+   "rotulo": "A entrada se enche de placas",
+   "som": "counting-results-01",
+   "intensidade": "baixo"
+  },
+  "saida": {
+   "rotulo": "A placa da saída pousa",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  }
+ }
+}

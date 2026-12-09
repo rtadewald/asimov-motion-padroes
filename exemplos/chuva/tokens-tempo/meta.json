@@ -1,0 +1,46 @@
+{
+ "id": "tokens-tempo",
+ "nome": "Tokens e tempo",
+ "descricao": "Gasto crescendo em dois cards de vidro lado a lado, quase sem texto: os tokens sobem rápido com ease enquanto uma barra coral enche, e um cronômetro avança (o ponteiro gira, o arco coral cresce e o tempo sobe), com leve atraso; a cena se aproxima devagar até o corte.",
+ "fundo": "chuva",
+ "duracao": 2.4,
+ "campos": {
+  "antes_tokens": {
+   "tipo": "texto",
+   "rotulo": "Tokens antes",
+   "padrao": "12k"
+  },
+  "depois_tokens": {
+   "tipo": "texto",
+   "rotulo": "Tokens depois",
+   "padrao": "480k"
+  },
+  "antes_tempo": {
+   "tipo": "texto",
+   "rotulo": "Tempo antes",
+   "padrao": "0:40"
+  },
+  "depois_tempo": {
+   "tipo": "texto",
+   "rotulo": "Tempo depois",
+   "padrao": "6:20"
+  },
+  "rotulo_tokens": {
+   "tipo": "texto",
+   "rotulo": "Rótulo dos tokens",
+   "padrao": "tokens"
+  },
+  "rotulo_tempo": {
+   "tipo": "texto",
+   "rotulo": "Rótulo do tempo",
+   "padrao": "tempo"
+  }
+ },
+ "sons": {
+  "relogio": {
+   "rotulo": "O cronômetro avança",
+   "som": "clock-ticking-01",
+   "intensidade": "baixo"
+  }
+ }
+}

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prompt da skill</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../../../shared/fonts.css">
+<style>
+@font-face { font-family: "SF Pro"; font-weight: 100 900; src: local("SF Pro"), local("SF Pro Display"), local("SF Pro Text"); }
+@font-face { font-family: "SF Pro Rounded"; font-weight: 100 900; src: local("SF Pro Rounded"); }
+@font-face { font-family: "SF Mono"; font-weight: 100 900; src: local("SF Mono"), local("Menlo"); }
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050505}
+#fundo{position:fixed;inset:0;overflow:hidden}
+#palco{position:absolute;top:0;left:0;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;transform-origin:0 0}
+</style>
+<script>
+window.MOTION = {"duracao": 3.9, "largura": 1080, "altura": 1920, "campos": {"prompt": "---\nname: roteiro-reels\ndescription: Escreve roteiros de Reels com gancho forte e CTA claro.\n---\n# Roteiro de Reels\nQuando o usuário pedir um roteiro:\n1. Pesquise o tema na web e anote os dados com fonte.\n2. Escreva três ganchos e escolha o mais forte.\n3. Desenvolva em blocos curtos, uma ideia por frase.\n4. Feche com um CTA claro.\nNunca invente números.\nRevise o ritmo antes de entregar.", "contador": "1.200 tokens", "ferramentas": "Web, GitHub, Notion", "modelos": "Claude, GPT, Gemini", "arquivo": "SKILL.md"}, "fala": []}
+// um motion em 3D desenha só na resolução que aparece na janela
+MOTION.pr = Math.max(0.5, Math.min(2, (window.devicePixelRatio || 1) * Math.min(innerWidth / 1080, innerHeight / 1920) || 1))
+</script>
+<script src="../../../shared/gsap.min.js"></script>
+<script src="../../../shared/runtime.js"></script>
+</head><body>
+<div id="fundo"><video src="../../../shared/chuva.mp4" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video></div>
+<div id="palco">
+<script type="application/json" id="preset">{"nome": "Prompt da skill", "descricao": "Como o REF-27·p7: o logo do Claude grande num anel que se desenha sobe e encolhe enquanto o prompt de uma skill é escrito linha a linha num bloco de vidro que cresce para cima, com o contador de tokens subindo numa tarja anil; ferramentas (à esquerda) e modelos (à direita) entram e se plugam no bloco, e no fim o arquivo SKILL.md sai pronto na metade de baixo, com o check; a faixa do meio fica livre para a legenda e a cena segue se aproximando devagar até o corte.", "fundo": "chuva", "duracao": 3.9, "miniatura": 3.4, "a_revisar": true, "sons": {"digitacao": {"rotulo": "O prompt sendo escrito", "som": "typing-keyboard-01", "intensidade": "baixo"}, "plug": {"rotulo": "Cada ferramenta ou modelo se pluga", "som": "click-small-03", "intensidade": "baixo"}, "arquivo": {"rotulo": "O SKILL.md aparece", "som": "ui-pop-03", "intensidade": "baixo"}, "pronto": {"rotulo": "O check", "som": "correct-ding-02", "intensidade": "baixo"}}, "projeto": "plano-ia"}</script>
+<script type="application/json" id="campos">{"prompt": {"tipo": "texto", "rotulo": "O prompt da skill (uma linha por instrução; \\n quebra a linha)", "padrao": "---\nname: roteiro-reels\ndescription: Escreve roteiros de Reels com gancho forte e CTA claro.\n---\n# Roteiro de Reels\nQuando o usuário pedir um roteiro:\n1. Pesquise o tema na web e anote os dados com fonte.\n2. Escreva três ganchos e escolha o mais forte.\n3. Desenvolva em blocos curtos, uma ideia por frase.\n4. Feche com um CTA claro.\nNunca invente números.\nRevise o ritmo antes de entregar."}, "contador": {"tipo": "texto", "rotulo": "O contador no fim (vazio = sem contador)", "padrao": "1.200 tokens"}, "ferramentas": {"tipo": "texto", "rotulo": "Ferramentas, à esquerda (até 3, por vírgula): Web, Código, Arquivos, Dados, Git, Terminal ou um logo (GitHub, Notion, n8n, Python, Figma, Supabase…)", "padrao": "Web, GitHub, Notion"}, "modelos": {"tipo": "texto", "rotulo": "Modelos, à direita (até 3, por vírgula): Claude, GPT, Gemini, Perplexity…", "padrao": "Claude, GPT, Gemini"}, "arquivo": {"tipo": "texto", "rotulo": "O arquivo que sai pronto", "padrao": "SKILL.md"}}</script>
+<style>
+  /* a linguagem do REF-27·p7: fundo escuro puxando para o anil em cima e o roxo embaixo, o asterisco coral do Claude num
+     anel branco fino, o prompt em texto branco fino rolando e crescendo e o contador numa tarja anil (#424cd2) colada na
+     borda direita. Os blocos são o vidro do design system da Asimov (branco a 5%, borda branca a 10%, desfoque de 12 px) */
+  #tinta { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(40, 46, 92, .34) 0%, rgba(20, 20, 32, 0) 45%, rgba(20, 20, 32, 0) 60%, rgba(84, 36, 92, .34) 100%); }
+  #cena { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; font-family: Inter, "SF Pro", system-ui, sans-serif; }
+  #logo { position: absolute; width: 420px; height: 420px; transform-origin: 50% 50%; will-change: transform, opacity; }
+  #logo svg { position: absolute; overflow: visible; }
+  #anel { inset: 0; width: 420px; height: 420px; }
+  #estrela { left: 75px; top: 75px; width: 270px; height: 270px; will-change: transform; }
+  #bloco { position: absolute; box-sizing: border-box; border-radius: 28px; background-color: #ffffff0d; border: 1px solid #ffffff1a;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); overflow: hidden; will-change: top, height; }
+  #brilho { position: absolute; inset: -1px; border-radius: 28px; border: 2px solid #d97757; box-shadow: inset 0 0 40px rgba(217, 119, 87, .25), 0 0 36px rgba(217, 119, 87, .25); opacity: 0; }
+  #janela { position: absolute; left: 30px; right: 30px; top: 24px; bottom: 24px; overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 30px), transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 30px), transparent 100%); }
+  #texto { position: absolute; left: 0; right: 0; top: 0; font-size: 30px; line-height: 42px; font-weight: 400; letter-spacing: -.01em; color: #ffffffdb; will-change: transform; }
+  #texto .l { min-height: 42px; white-space: pre-wrap; word-wrap: break-word; }
+  #texto .fm { color: #ffffff80; }
+  #texto .h { font-weight: 600; font-size: 34px; line-height: 50px; color: #fff; }
+  #texto span { opacity: 0; }
+  #tarja { position: absolute; right: 0; height: 78px; display: flex; align-items: center; justify-content: flex-end; box-sizing: border-box; padding: 0 34px;
+    background: #424cd2; color: #fff; font-weight: 600; font-size: 46px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap;
+    clip-path: inset(0 0 0 100%); }
+  .plug { position: absolute; width: 88px; height: 88px; margin: -44px 0 0 -44px; opacity: 0; will-change: transform, opacity; }
+  .plug .bola { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; background-color: #ffffff0d; border: 1px solid #ffffff1f;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .plug svg { width: 42px; height: 42px; }
+  .plug .rot { position: absolute; left: 50%; top: 94px; transform: translateX(-50%); white-space: nowrap; font-size: 28px; font-weight: 400; color: #ffffffb8; letter-spacing: -.01em; }
+  .fio { position: absolute; height: 2px; margin-top: -1px; background: #ffffff4d; transform: scaleX(0); }
+  .ponto { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #d97757; box-shadow: 0 0 16px rgba(217, 119, 87, .8); opacity: 0; }
+  #arquivo { position: absolute; width: 250px; opacity: 0; will-change: transform, opacity, filter; }
+  #arquivo .folha { position: relative; width: 250px; height: 310px; }
+  #arquivo .folha svg.papel { position: absolute; inset: 0; overflow: visible; }
+  #arquivo .linha { position: absolute; left: 40px; height: 12px; border-radius: 99px; background: #ffffff2e; transform-origin: 0 50%; transform: scaleX(0); }
+  #arquivo .marca { position: absolute; left: 38px; top: 46px; width: 54px; height: 54px; }
+  #arquivo .nome { margin-top: 26px; text-align: center; font-size: 56px; font-weight: 500; letter-spacing: -.02em; color: #fff; white-space: nowrap; }
+  #check { position: absolute; right: -30px; top: -30px; width: 84px; height: 84px; border-radius: 50%; background: #d97757; display: grid; place-items: center;
+    box-shadow: 0 8px 30px rgba(217, 119, 87, .45); transform: scale(0); }
+  #check svg { width: 46px; height: 46px; }
+</style>
+<div id="tinta"></div>
+<div id="cena">
+  <div id="bloco"><div id="brilho"></div><div id="janela"><div id="texto"></div></div></div>
+  <div id="logo">
+    <svg id="anel" viewBox="0 0 420 420"><circle cx="210" cy="210" r="208" fill="none" stroke="#f4f4f4" stroke-width="3" stroke-linecap="round" transform="rotate(100 210 210)" /></svg>
+    <svg id="estrela" viewBox="0 0 24 24"><path fill="#d97757" /></svg>
+  </div>
+  <div id="tarja"></div>
+  <div id="arquivo">
+    <div class="folha">
+      <svg class="papel" viewBox="0 0 250 310"><path d="M24 1h148l77 77v207a24 24 0 0 1-24 24H24A24 24 0 0 1 0 285V25A24 24 0 0 1 24 1z" fill="#ffffff12" stroke="#ffffff59" stroke-width="2" />
+        <path d="M172 1v53a24 24 0 0 0 24 24h53" fill="none" stroke="#ffffff59" stroke-width="2" /></svg>
+      <svg class="marca" viewBox="0 0 24 24"><path fill="#d97757" /></svg>
+      <div id="check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg></div>
+    </div>
+    <div class="nome"></div>
+  </div>
+</div>
+<script>
+  (function () {
+    const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+    const c = MOTION.campos
+    const alto = H > W
+    const CORAL = '#d97757'
+    // os logos: simple-icons 16.35.0 (CC0; o da OpenAI, do 15.22.0), 24×24; as ferramentas genéricas: lucide 0.468.0 (ISC),
+    // as do design system de motion do criador (assets/icons)
+    const LOGOS = {
+      claude: 'm4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z',
+      openai: 'M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z',
+      googlegemini: 'M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81',
+      anthropic: 'M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z',
+      github: 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12',
+      notion: 'M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z',
+      n8n: 'M21.4737 5.6842c-1.1772 0-2.1663.8051-2.4468 1.8947h-2.8955c-1.235 0-2.289.893-2.492 2.111l-.1038.623a1.263 1.263 0 0 1-1.246 1.0555H11.289c-.2805-1.0896-1.2696-1.8947-2.4468-1.8947s-2.1663.8051-2.4467 1.8947H4.973c-.2805-1.0896-1.2696-1.8947-2.4468-1.8947C1.1311 9.4737 0 10.6047 0 12s1.131 2.5263 2.5263 2.5263c1.1772 0 2.1663-.8051 2.4468-1.8947h1.4223c.2804 1.0896 1.2696 1.8947 2.4467 1.8947 1.1772 0 2.1663-.8051 2.4468-1.8947h1.0008a1.263 1.263 0 0 1 1.2459 1.0555l.1038.623c.203 1.218 1.257 2.111 2.492 2.111h.3692c.2804 1.0895 1.2696 1.8947 2.4468 1.8947 1.3952 0 2.5263-1.131 2.5263-2.5263s-1.131-2.5263-2.5263-2.5263c-1.1772 0-2.1664.805-2.4468 1.8947h-.3692a1.263 1.263 0 0 1-1.246-1.0555l-.1037-.623A2.52 2.52 0 0 0 13.9607 12a2.52 2.52 0 0 0 .821-1.4794l.1038-.623a1.263 1.263 0 0 1 1.2459-1.0555h2.8955c.2805 1.0896 1.2696 1.8947 2.4468 1.8947 1.3952 0 2.5263-1.131 2.5263-2.5263s-1.131-2.5263-2.5263-2.5263m0 1.2632a1.263 1.263 0 0 1 1.2631 1.2631 1.263 1.263 0 0 1-1.2631 1.2632 1.263 1.263 0 0 1-1.2632-1.2632 1.263 1.263 0 0 1 1.2632-1.2631M2.5263 10.7368A1.263 1.263 0 0 1 3.7895 12a1.263 1.263 0 0 1-1.2632 1.2632A1.263 1.263 0 0 1 1.2632 12a1.263 1.263 0 0 1 1.2631-1.2632m6.3158 0A1.263 1.263 0 0 1 10.1053 12a1.263 1.263 0 0 1-1.2632 1.2632A1.263 1.263 0 0 1 7.579 12a1.263 1.263 0 0 1 1.2632-1.2632m10.1053 3.7895a1.263 1.263 0 0 1 1.2631 1.2632 1.263 1.263 0 0 1-1.2631 1.2631 1.263 1.263 0 0 1-1.2632-1.2631 1.263 1.263 0 0 1 1.2632-1.2632',
+      python: 'M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z',
+    }
+    const NOMES = { claude: 'Claude', openai: 'GPT', googlegemini: 'Gemini', anthropic: 'Anthropic', github: 'GitHub', notion: 'Notion', n8n: 'n8n', python: 'Python' }
+    const LUCIDE = {
+      web: '<circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />',
+      codigo: '<path d="m18 16 4-4-4-4" /><path d="m6 8-4 4 4 4" /><path d="m14.5 4-5 16" />',
+      arquivos: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />',
+      dados: '<ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5V19A9 3 0 0 0 21 19V5" /><path d="M3 12A9 3 0 0 0 21 12" />',
+      git: '<line x1="6" x2="6" y1="3" y2="15" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M18 9a9 9 0 0 1-9 9" />',
+      terminal: '<rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" />',
+    }
+    const chave = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+    const APELIDOS = { gpt: 'openai', chatgpt: 'openai', gemini: 'googlegemini', busca: 'web', internet: 'web', code: 'codigo', files: 'arquivos', pastas: 'arquivos', banco: 'dados', bash: 'terminal' }
+    function icone(nome) {
+      const k = APELIDOS[chave(nome)] || chave(nome)
+      if (LOGOS[k]) return `<svg viewBox="0 0 24 24"><path fill="#f4f4f4" d="${LOGOS[k]}" /></svg>`
+      if (LUCIDE[k]) return `<svg viewBox="0 0 24 24" fill="none" stroke="#f4f4f4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${LUCIDE[k]}</svg>`
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="#f4f4f4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" /><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" /></svg>`
+    }
+    const lista = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 3)
+
+    // ---- as medidas (palco de 1080×1920; a faixa 864–1056 px, 45–55% da altura, fica livre para a legenda) ----
+    const L = alto
+      ? { lg0: [540, 430, 1], lg1: [540, 180, 0.52], x0: 214, x1: 866, top0: 700, top1: 345, base: 840, tarja: 262,
+          plugL: 112, plugR: 968, ys: [420, 590, 760], arq: [540, 1150, 1.2] }
+      : { lg0: [540, 250, 0.72], lg1: [540, 82, 0.34], x0: 214, x1: 866, top0: 470, top1: 168, base: 925, tarja: 112,
+          plugL: 110, plugR: 970, ys: [310, 500, 690], arq: [540, 250, 0.95] }
+
+    const CHEGA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta, chegada longa
+    const CAMERA = motion.curva(0.4, 0, 0.2, 1)
+    const APARECE = motion.curva(0.3, 0, 0.7, 1)
+    const cl = (x) => Math.max(0, Math.min(1, x))
+    const K = Math.max(0.6, D / 3.9) // os instantes foram medidos para 3,9 s: um plano mais curto ou mais longo os acompanha
+
+    const cena = document.getElementById('cena')
+    const logo = document.getElementById('logo'), estrela = document.getElementById('estrela'), anel = logo.querySelector('circle')
+    const bloco = document.getElementById('bloco'), brilho = document.getElementById('brilho'), janela = document.getElementById('janela'), textoEl = document.getElementById('texto')
+    const tarja = document.getElementById('tarja'), arquivo = document.getElementById('arquivo')
+    estrela.querySelector('path').setAttribute('d', LOGOS.claude)
+    arquivo.querySelector('.marca path').setAttribute('d', LOGOS.claude)
+    arquivo.querySelector('.nome').textContent = String(c.arquivo || 'SKILL.md')
+
+    // ---- o prompt: uma linha por instrução, cada letra num span (o layout é o final desde o início; a letra só aparece) ----
+    const texto = String(c.prompt || '').replace(/\\n/g, '\n')
+    const letras = [] // o span de cada caractere de `texto` (null na quebra de linha)
+    let fm = false
+    texto.split('\n').forEach((linha, i, todas) => {
+      const el = document.createElement('div')
+      const ehFm = linha.trim() === '---'
+      el.className = 'l' + (ehFm || fm ? ' fm' : '') + (/^#\s/.test(linha) ? ' h' : '')
+      if (ehFm) fm = !fm
+      for (const ch of linha) {
+        const s = document.createElement('span')
+        s.textContent = ch
+        el.appendChild(s)
+        letras.push(s)
+      }
+      if (i < todas.length - 1) letras.push(null)
+      textoEl.appendChild(el)
+    })
+    const tempos = motion.digitar(texto, -0.12, D - 0.55 * K)
+    const n0 = tempos.length
+    if (n0) motion.som('digitacao', Math.max(tempos[0], 0), tempos[n0 - 1] - Math.max(tempos[0], 0) + 0.1)
+    const digitadas = (t) => { let n = 0; while (n < n0 && tempos[n] <= t) n++; return n }
+
+    // ---- o logo: grande no meio da metade de cima, o anel se desenhando; sobe e encolhe enquanto o bloco cresce ----
+    const [ax, ay, as] = L.lg0, [bx, by, bs] = L.lg1
+    gsap.set(logo, { left: bx - 210, top: by - 210, x: ax - bx, y: ay - by })
+    const tl = gsap.timeline({ paused: true })
+    const tSobe = 0.45 * K, dSobe = 0.95
+    tl.fromTo(bloco, { opacity: 0.5 }, { opacity: 1, duration: 0.3, ease: APARECE }, 0)
+    tl.fromTo(logo, { opacity: 0.6 }, { opacity: 1, duration: 0.3, ease: APARECE }, 0)
+    tl.fromTo(logo, { scale: as * 0.9 }, { scale: as, duration: 0.45, ease: CHEGA }, 0)
+    tl.to(logo, { x: 0, y: 0, scale: bs, duration: dSobe, ease: CHEGA }, tSobe)
+    const perim = 2 * Math.PI * 208
+    gsap.set(anel, { attr: { 'stroke-dasharray': perim, 'stroke-dashoffset': perim } })
+    tl.to(anel, { attr: { 'stroke-dashoffset': 0 }, duration: 0.9, ease: CHEGA }, 0.02)
+    tl.fromTo(estrela, { rotation: -35 }, { rotation: 22, duration: D, ease: motion.curva(0.2, 0.6, 0.6, 1), transformOrigin: '50% 50%' }, 0)
+
+    // ---- o bloco de vidro: a base fica parada e o topo sobe junto com o logo (as linhas novas ficam embaixo) ----
+    gsap.set(bloco, { left: L.x0, width: L.x1 - L.x0 })
+    const topoEm = (t) => L.top0 + (L.top1 - L.top0) * CHEGA(cl((t - tSobe) / dSobe))
+    const PAD = 24 + 30 // o respiro de cima/baixo da janela e o desbotado de baixo da máscara
+
+    // ---- o contador: a tarja anil entra pela direita e o número sobe com o que já foi escrito ----
+    const cont = String(c.contador || '').trim()
+    const mc = cont.match(/^([\d.,]+)(.*)$/)
+    const alvo = mc ? parseInt(mc[1].replace(/[.,]/g, ''), 10) : 0
+    const sufixo = mc ? mc[2] : cont
+    const tTarja = 0.95 * K
+    if (cont) {
+      gsap.set(tarja, { top: L.tarja })
+      tl.to(tarja, { clipPath: 'inset(0 0 0 0%)', duration: 0.55, ease: CHEGA }, tTarja)
+    } else tarja.style.display = 'none'
+    const numero = (t) => {
+      if (!mc) return cont
+      const f = n0 ? digitadas(t) / n0 : 1
+      const v = f >= 1 ? alvo : Math.round((alvo * f) / 10) * 10
+      return v.toLocaleString('pt-BR') + sufixo
+    }
+
+    // ---- as ferramentas (à esquerda) e os modelos (à direita) entram e se plugam no bloco ----
+    const plugs = []
+    const fer = lista(c.ferramentas), mod = lista(c.modelos)
+    const ordem = []
+    for (let k = 0; k < 3; k++) { if (fer[k]) ordem.push([fer[k], 'L', k]); if (mod[k]) ordem.push([mod[k], 'R', k]) }
+    ordem.forEach(([nome, lado, k], i) => {
+      const esq = lado === 'L'
+      const cx = esq ? L.plugL : L.plugR, cy = L.ys[k]
+      const p = document.createElement('div')
+      p.className = 'plug'
+      p.innerHTML = `<div class="bola">${icone(nome)}</div><div class="rot"></div>`
+      const kk = APELIDOS[chave(nome)] || chave(nome)
+      p.querySelector('.rot').textContent = /^[a-z0-9]+$/.test(nome) && NOMES[kk] ? NOMES[kk] : nome
+      gsap.set(p, { left: cx, top: cy })
+      const fio = document.createElement('div'), ponto = document.createElement('div')
+      fio.className = 'fio'
+      ponto.className = 'ponto'
+      const xa = esq ? cx + 44 : L.x1, xb = esq ? L.x0 : cx - 44
+      gsap.set(fio, { left: xa, top: cy, width: xb - xa, transformOrigin: esq ? '0 50%' : '100% 50%' })
+      gsap.set(ponto, { left: esq ? cx + 44 : cx - 44, top: cy })
+      cena.appendChild(fio)
+      cena.appendChild(ponto)
+      cena.appendChild(p)
+      const t0 = (1.1 + i * 0.15) * K
+      tl.fromTo(p, { x: esq ? -90 : 90, scale: 0.85 }, { x: 0, scale: 1, duration: 0.85, ease: CHEGA }, t0)
+      tl.fromTo(p, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: APARECE }, t0)
+      tl.to(fio, { scaleX: 1, duration: 0.3, ease: CHEGA }, t0 + 0.38)
+      tl.fromTo(ponto, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: APARECE }, t0 + 0.42)
+      tl.to(ponto, { left: esq ? L.x0 : L.x1, duration: 0.32, ease: motion.curva(0.4, 0, 0.2, 1) }, t0 + 0.42)
+      tl.fromTo(ponto, { scale: 1 }, { scale: 1.25, duration: 0.5, ease: CHEGA }, t0 + 0.74)
+      tl.to(fio, { backgroundColor: 'rgba(217,119,87,.55)', duration: 0.4, ease: APARECE }, t0 + 0.7)
+      motion.som('plug', t0 + 0.74)
+      plugs.push(t0 + 0.74)
+      // depois de plugado, segue flutuando devagar até o corte
+      tl.to(p.querySelector('.bola'), { y: (i % 2 ? 7 : -7), duration: Math.max(0.3, D - t0 - 0.85), ease: motion.curva(0.4, 0, 0.6, 1) }, t0 + 0.85)
+    })
+
+    // ---- o SKILL.md sai pronto (metade de baixo; na dividida, por cima do bloco, que se apaga) ----
+    const tArq = 2.35 * K
+    const [fx, fy, fs] = L.arq
+    gsap.set(arquivo, { left: fx - 125, top: fy, scale: fs, transformOrigin: '50% 0' })
+    const linhas = [[150, 74], [170, 90], [130, 0], [170, 0], [110, 0], [150, 0]]
+    linhas.forEach(([w, extra], i) => {
+      const e = document.createElement('div')
+      e.className = 'linha'
+      gsap.set(e, { top: 132 + i * 28, width: w, left: 40 })
+      arquivo.querySelector('.folha').appendChild(e)
+      tl.to(e, { scaleX: 1, duration: 0.5, ease: CHEGA }, tArq + 0.2 + i * 0.09)
+    })
+    motion.som('arquivo', tArq)
+    tl.fromTo(arquivo, { y: 140, opacity: 0, filter: 'blur(12px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.95, ease: CHEGA }, tArq)
+    tl.to(arquivo, { y: -22, duration: Math.max(0.2, D - tArq - 0.95), ease: motion.curva(0.4, 0, 0.6, 1) }, tArq + 0.95)
+    tl.to('#check', { scale: 1, duration: 0.5, ease: motion.curva(0.34, 1.5, 0.64, 1) }, tArq + 0.5)
+    motion.som('pronto', tArq + 0.5)
+    if (!alto) tl.to([bloco, '.plug', '.fio', '.ponto', tarja], { opacity: 0.08, filter: 'blur(6px)', duration: 0.6, ease: APARECE }, tArq)
+
+    // a câmera: aproxima devagar do começo ao fim, ainda andando no corte
+    tl.fromTo(cena, { scale: 1 }, { scale: 1.05, duration: D, ease: motion.curva(0.35, 0, 0.65, 0.85) }, 0)
+    tl.to({}, { duration: 0 }, D)
+
+    // ---- o que é desenhado a cada instante: o topo do bloco, as letras, a rolagem e o brilho de cada plug ----
+    document.fonts.ready.then(() => {
+      // o fundo de cada letra no texto (medido uma vez: o layout já é o final)
+      const fundo = letras.map((s) => (s ? s.offsetTop + s.offsetHeight : 0))
+      for (let i = 1; i < fundo.length; i++) if (!fundo[i]) fundo[i] = fundo[i - 1]
+      const rolagemCrua = (t) => {
+        const n = digitadas(t)
+        if (!n) return 0
+        const visivel = L.base - topoEm(t) - PAD - 24
+        return Math.max(0, fundo[n - 1] - visivel)
+      }
+      // a rolagem suavizada (média ponderada dos últimos 0,3 s): as linhas novas sobem sem salto
+      const rolagem = (t) => {
+        let soma = 0, peso = 0
+        for (let k = 0; k <= 12; k++) {
+          const w = 0.5 - 0.5 * Math.cos(Math.PI * (k / 12)) + 0.05
+          soma += rolagemCrua(t - 0.3 * (1 - k / 12)) * w
+          peso += w
+        }
+        return soma / peso
+      }
+      motion.aCada((t) => {
+        const topo = topoEm(t)
+        bloco.style.top = `${topo}px`
+        bloco.style.height = `${L.base - topo}px`
+        letras.forEach((s, i) => { if (s) s.style.opacity = cl((t - tempos[i]) / 0.16) })
+        textoEl.style.transform = `translateY(${-rolagem(t)}px)`
+        if (cont) tarja.textContent = numero(Math.max(t, tTarja))
+        let b = 0
+        plugs.forEach((tp) => { const d = t - tp; if (d > 0) b = Math.max(b, 0.55 * Math.exp(-d * 5)) })
+        if (t > tArq) b = Math.max(b, 0.8 * Math.exp(-(t - tArq) * 3))
+        brilho.style.opacity = b
+      })
+      // a tarja com a largura do número final (não pula a cada dígito)
+      if (cont) { tarja.textContent = numero(99); tarja.style.width = `${tarja.offsetWidth}px` }
+      motion.pronto(tl)
+    })
+  })()
+</script>
+
+</div>
+<script>
+(function () {
+  var W = 1080, H = 1920, palco = document.getElementById('palco')
+  var caber = function () {
+    var s = Math.min(innerWidth / W, innerHeight / H)
+    palco.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')'
+  }
+  addEventListener('resize', caber); caber()
+  // a cena anda sozinha em loop: a duração + 0,6 s parada no fim
+  var ini = performance.now(), ocupado = false
+  var passo = function (agora) {
+    if (!ocupado && window.__ir) {
+      ocupado = true
+      window.__ir(((agora - ini) / 1000) % (MOTION.duracao + 0.6)).then(function () { ocupado = false })
+    }
+    requestAnimationFrame(passo)
+  }
+  requestAnimationFrame(passo)
+})()
+</script>
+</body></html>

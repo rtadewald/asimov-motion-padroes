@@ -1,0 +1,41 @@
+{
+ "id": "site-estatico",
+ "nome": "Site estático",
+ "descricao": "O servidor ligado por um fio a um navegador vazio, carregando. Na fala, a página pronta entra inteira no navegador com um pop ('sites'), o fio é cortado ('comunicação') e o servidor é riscado e apaga ('servidor'); a cena se aproxima devagar até o corte.",
+ "fundo": "chuva",
+ "duracao": 4.4,
+ "campos": {
+  "servidor": {
+   "tipo": "texto",
+   "rotulo": "Rótulo do servidor",
+   "padrao": "Servidor PHP"
+  },
+  "pagina": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da página",
+   "padrao": "HTML pronto"
+  }
+ },
+ "sons": {
+  "pulso": {
+   "rotulo": "A luz chega pelo fio",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  },
+  "pagina": {
+   "rotulo": "A página pronta entra",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  },
+  "corte": {
+   "rotulo": "O fio é cortado",
+   "som": "scissors-cutting-01",
+   "intensidade": "baixo"
+  },
+  "risco": {
+   "rotulo": "O servidor é riscado",
+   "som": "highlighter-draw-01",
+   "intensidade": "baixo"
+  }
+ }
+}

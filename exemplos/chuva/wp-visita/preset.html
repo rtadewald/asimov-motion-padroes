@@ -1,0 +1,327 @@
+<script type="application/json" id="preset">{"nome": "Visita no WordPress", "descricao": "O caminho de uma visita, na linguagem da REF-09·p22 e da REF-11·p3 (cards de vidro com ícone e rótulo, ligados por um fio fino; o novo nasce pequeno colado no anterior e empurra). Um navegador de vidro, vazio, no centro desde o 1º quadro; na fala, o cursor clica ('visita'), o logo aparece ('WordPress'), os moldes dos blocos surgem ('reconstruir') e o 1º bloco entra ('zero'). No 'servidor' o navegador sobe e o servidor nasce embaixo dele, ligado pelo fio; nas 'requisições' o servidor vai para a esquerda e o banco de dados nasce à direita. Uma luz vai e volta entre os dois, várias vezes, e de vez em quando sobe até a página e monta mais um bloco. No 'torna' o relógio do canto do navegador cresce para o meio da página, em tique-taque arrastado, com a barra quase parada e um bloco ainda vazio. A cena se aproxima devagar até o corte.", "fundo": "chuva", "duracao": 11.5, "a_revisar": true, "sons": {"clique": {"rotulo": "O clique da visita", "som": "click-classic-01", "intensidade": "baixo"}, "logo": {"rotulo": "O logo aparece", "som": "click-small-03", "intensidade": "baixo"}, "molde": {"rotulo": "Cada molde de bloco", "som": "click-small-01", "intensidade": "baixo"}, "bloco": {"rotulo": "Um bloco fica pronto", "som": "ui-pop-02", "intensidade": "baixo"}, "servidor": {"rotulo": "O servidor nasce", "som": "ui-pop-03", "intensidade": "baixo"}, "banco": {"rotulo": "O banco nasce", "som": "ui-pop-03", "intensidade": "baixo"}, "ida": {"rotulo": "Cada ida ao banco", "som": "click-small-04", "intensidade": "baixo"}, "relogio": {"rotulo": "O relógio cresce", "som": "ui-pop-01", "intensidade": "baixo"}, "tique": {"rotulo": "O tique do relógio", "som": "click-small-03", "intensidade": "baixo"}}, "projeto": "wordpress-em-2026"}</script>
+<script type="application/json" id="campos">{"visita": {"tipo": "texto", "rotulo": "O rótulo do navegador (vazio: sem rótulo)", "padrao": "Visita"}, "servidor": {"tipo": "texto", "rotulo": "O rótulo do servidor", "padrao": "Servidor PHP"}, "banco": {"tipo": "texto", "rotulo": "O rótulo do banco", "padrao": "Banco de dados"}}</script>
+<style>
+  /* a composição em 1080×960 (a metade de cima da tela dividida); o vidro é o do design system (branco 5%, borda branca
+     10%, desfoque de 12 px). A luz é branca; o único acento é o âmbar da espera (a barra e o ponteiro do relógio). */
+  #caixa { position: absolute; left: 0; top: 0; width: 1080px; height: 960px; transform-origin: 0 0; }
+  #cena { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; font-family: Inter, "SF Pro", system-ui, sans-serif; }
+  #fios { position: absolute; left: 0; top: 0; width: 1080px; height: 960px; overflow: visible; pointer-events: none; }
+  .vidro { box-sizing: border-box; background-color: #ffffff0d; border: 1.5px solid #ffffff1f;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+
+  /* os cards do servidor e do banco (o 0,0 do transform é o centro deles) */
+  .card { position: absolute; left: -135px; top: -135px; width: 270px; height: 270px; border-radius: 60px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .4); will-change: transform, opacity; }
+  .card svg { width: 92px; height: 92px; color: #ffffffd9; }
+  .card span { font-size: 32px; font-weight: 400; letter-spacing: -.01em; color: #ffffffe6; white-space: nowrap; }
+  .aro { position: absolute; inset: -1.5px; border-radius: 60px; border: 2.5px solid #ffffffc0; box-shadow: 0 0 34px rgba(255, 255, 255, .22); opacity: 0; }
+
+  /* o navegador (o 0,0 do transform é o centro dele) */
+  #janela { position: absolute; left: -310px; top: -188px; width: 620px; height: 376px; will-change: transform; }
+  #vidro { position: absolute; inset: 0; border-radius: 30px; overflow: hidden; box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
+  #barra { position: absolute; left: 0; right: 0; top: 0; height: 56px; border-bottom: 1.5px solid #ffffff14; }
+  .bola { position: absolute; top: 21px; width: 13px; height: 13px; border-radius: 50%; background: #ffffff2e; }
+  /* o endereço é também a barra de carregamento */
+  #endereco { position: absolute; left: 140px; top: 15px; width: 340px; height: 26px; border-radius: 13px; background: #ffffff14; overflow: hidden; }
+  #carga { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 13px; background: #fbbf24; transform-origin: 0 50%; will-change: transform; }
+  #pagina { position: absolute; left: 0; right: 0; top: 56px; bottom: 0; will-change: opacity; }
+  #logo { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; fill: #ffffff; opacity: 0; will-change: transform, opacity; }
+  .molde { position: absolute; box-sizing: border-box; border-radius: 14px; border: 1.5px dashed #ffffff47; opacity: 0; will-change: transform, opacity; }
+  .bloco { position: absolute; border-radius: 14px; background: #ffffff1f; overflow: hidden; opacity: 0; will-change: transform, opacity; }
+  .bloco i { position: absolute; display: block; border-radius: 6px; background: #ffffff5c; }
+  .brilho { position: absolute; inset: 0; border-radius: 14px; background: #ffffff; opacity: 0; }
+  #selo { position: absolute; left: 50%; top: -64px; height: 52px; padding: 0 24px; border-radius: 26px; display: flex; align-items: center; opacity: 0;
+    font-size: 32px; font-weight: 400; letter-spacing: -.01em; color: #ffffffe6; white-space: nowrap; will-change: transform, opacity; }
+  /* o relógio: pequeno no canto da barra; no 'torna' cresce para o meio da página */
+  #relogio { position: absolute; left: -80px; top: -80px; width: 160px; height: 160px; opacity: 0; will-change: transform, opacity; }
+  #relogio svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .5)); }
+  #cursor { position: absolute; left: 0; top: 0; width: 46px; height: 46px; will-change: transform, opacity; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .45)); }
+  #onda { position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%; border: 3px solid #ffffffd0; opacity: 0; will-change: transform, opacity; }
+</style>
+<div id="caixa">
+  <div id="cena">
+    <svg id="fios" viewBox="0 0 1080 960" xmlns="http://www.w3.org/2000/svg">
+      <defs><filter id="luz" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="7" /></filter></defs>
+      <path id="fio-a" fill="none" stroke="#ffffff8c" stroke-width="3" stroke-linecap="round" />
+      <line id="fio-b" stroke="#ffffff8c" stroke-width="3" stroke-linecap="round" />
+    </svg>
+    <div id="p-banco" style="position:absolute;left:0;top:0;width:0;height:0"><div id="banco" class="card vidro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="8" ry="3" /><path d="M4 5.5v13c0 1.66 3.58 3 8 3s8-1.34 8-3v-13" /><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" /></svg>
+      <span id="nome-banco"></span><div class="aro"></div>
+    </div></div>
+    <div id="p-servidor" style="position:absolute;left:0;top:0;width:0;height:0"><div id="servidor" class="card vidro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="7" rx="2" /><rect x="3" y="13.5" width="18" height="7" rx="2" /><path d="M7 7h.01M7 17h.01" /><path d="M11 7h6M11 17h6" /></svg>
+      <span id="nome-servidor"></span><div class="aro"></div>
+    </div></div>
+    <div id="p-janela" style="position:absolute;left:0;top:0;width:0;height:0"><div id="janela">
+      <div id="vidro" class="vidro">
+        <div id="barra">
+          <div class="bola" style="left:24px"></div><div class="bola" style="left:46px"></div><div class="bola" style="left:68px"></div>
+          <div id="endereco"><div id="carga"></div></div>
+        </div>
+        <div id="pagina">
+          <!-- o logo oficial (simple-icons) -->
+          <svg id="logo" viewBox="0 0 24 24"><path d="M21.469 6.825c.84 1.537 1.318 3.3 1.318 5.175 0 3.979-2.156 7.456-5.363 9.325l3.295-9.527c.615-1.54.82-2.771.82-3.864 0-.405-.026-.78-.07-1.11m-7.981.105c.647-.03 1.232-.105 1.232-.105.582-.075.514-.93-.067-.899 0 0-1.755.135-2.88.135-1.064 0-2.85-.15-2.85-.15-.585-.03-.661.855-.075.885 0 0 .54.061 1.125.09l1.68 4.605-2.37 7.08L5.354 6.9c.649-.03 1.234-.1 1.234-.1.585-.075.516-.93-.065-.896 0 0-1.746.138-2.874.138-.2 0-.438-.008-.69-.015C4.911 3.15 8.235 1.215 12 1.215c2.809 0 5.365 1.072 7.286 2.833-.046-.003-.091-.009-.141-.009-1.06 0-1.812.923-1.812 1.914 0 .89.513 1.643 1.06 2.531.411.72.89 1.643.89 2.977 0 .915-.354 1.994-.821 3.479l-1.075 3.585-3.9-11.61.001.014zM12 22.784c-1.059 0-2.081-.153-3.048-.437l3.237-9.406 3.315 9.087c.024.053.05.101.078.149-1.12.393-2.325.609-3.582.609M1.211 12c0-1.564.336-3.05.935-4.39L7.29 21.709C3.694 19.96 1.212 16.271 1.211 12M12 0C5.385 0 0 5.385 0 12s5.385 12 12 12 12-5.385 12-12S18.615 0 12 0" /></svg>
+        </div>
+      </div>
+      <div id="selo" class="vidro"></div>
+      <div id="p-relogio" style="position:absolute;left:0;top:0;width:0;height:0"><div id="relogio"><svg viewBox="-80 -80 160 160">
+        <circle r="76" fill="#0b1a1cf0" stroke="#ffffffb0" stroke-width="6" />
+        <g stroke="#ffffff80" stroke-width="6" stroke-linecap="round"><line x1="0" y1="-62" x2="0" y2="-52" /><line x1="62" y1="0" x2="52" y2="0" /><line x1="0" y1="62" x2="0" y2="52" /><line x1="-62" y1="0" x2="-52" y2="0" /></g>
+        <line id="ponteiro-m" x1="0" y1="6" x2="0" y2="-34" stroke="#ffffffe0" stroke-width="8" stroke-linecap="round" />
+        <line id="ponteiro-s" x1="0" y1="10" x2="0" y2="-52" stroke="#fbbf24" stroke-width="7" stroke-linecap="round" />
+        <circle r="8" fill="#fbbf24" />
+      </svg></div></div>
+      <div id="p-cursor" style="position:absolute;left:0;top:0;width:0;height:0"><div id="onda"></div>
+        <svg id="cursor" viewBox="0 0 24 24"><path d="M5 2.5 L5 20 L9.6 15.8 L12.7 22 L15.6 20.6 L12.5 14.5 L18.8 14.2 Z" fill="#ffffff" stroke="#10201f" stroke-width="1.2" stroke-linejoin="round" /></svg>
+      </div>
+    </div></div>
+  </div>
+</div>
+<script>
+  (function () {
+    const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao, C = MOTION.campos || {}
+    const $ = (id) => document.getElementById(id)
+    const caixa = $('caixa'), cena = $('cena'), pagina = $('pagina'), logo = $('logo'), selo = $('selo'), carga = $('carga')
+    const pJanela = $('p-janela'), pServidor = $('p-servidor'), pBanco = $('p-banco'), servidor = $('servidor'), banco = $('banco')
+    const aroS = servidor.querySelector('.aro'), aroB = banco.querySelector('.aro')
+    const fioA = $('fio-a'), fioB = $('fio-b'), fios = $('fios')
+    const pRelogio = $('p-relogio'), relogio = $('relogio'), ponteiroS = $('ponteiro-s'), ponteiroM = $('ponteiro-m')
+    const pCursor = $('p-cursor'), cursor = $('cursor'), onda = $('onda')
+
+    const textoVisita = String(C.visita || '').trim()
+    selo.textContent = textoVisita
+    selo.style.display = textoVisita ? '' : 'none'
+    $('nome-servidor').textContent = String(C.servidor || '').trim()
+    $('nome-banco').textContent = String(C.banco || '').trim()
+
+    // a caixa de 1080×960: na tela dividida, o palco inteiro; no vertical, centrada na tela
+    const kc = Math.min(1, W / 1080, H / 960)
+    caixa.style.transform = `translate(${(W - 1080 * kc) / 2}px, ${(H - 960 * kc) / 2}px) scale(${kc})`
+
+    // ---- os blocos da página: o molde tracejado e o bloco pronto, no mesmo lugar (px da página de 620×320) ----
+    const BLOCOS = [
+      { x: 20, y: 16, w: 580, h: 28, miolo: '<i style="left:12px;top:8px;width:26px;height:12px"></i><i style="right:12px;top:10px;width:40px;height:8px"></i><i style="right:64px;top:10px;width:40px;height:8px"></i><i style="right:116px;top:10px;width:40px;height:8px"></i>' },
+      { x: 20, y: 56, w: 580, h: 120, miolo: '<i style="left:24px;top:24px;width:300px;height:20px"></i><i style="left:24px;top:54px;width:200px;height:12px;opacity:.7"></i><i style="left:24px;top:80px;width:112px;height:24px;border-radius:12px"></i>' },
+      { x: 20, y: 188, w: 182, h: 112, miolo: '<i style="left:14px;top:14px;right:14px;height:50px;opacity:.55"></i><i style="left:14px;top:76px;width:112px;height:12px"></i>' },
+      { x: 219, y: 188, w: 182, h: 112, miolo: '<i style="left:14px;top:14px;right:14px;height:50px;opacity:.55"></i><i style="left:14px;top:76px;width:112px;height:12px"></i>' },
+      { x: 418, y: 188, w: 182, h: 112, miolo: '' },
+    ]
+    const lugar = (el, b) => { el.style.left = `${b.x}px`; el.style.top = `${b.y}px`; el.style.width = `${b.w}px`; el.style.height = `${b.h}px` }
+    BLOCOS.forEach((b) => {
+      b.molde = document.createElement('div')
+      b.molde.className = 'molde'
+      lugar(b.molde, b)
+      pagina.appendChild(b.molde)
+      b.bloco = document.createElement('div')
+      b.bloco.className = 'bloco'
+      b.bloco.innerHTML = b.miolo + '<div class="brilho"></div>'
+      lugar(b.bloco, b)
+      pagina.appendChild(b.bloco)
+      b.brilho = b.bloco.querySelector('.brilho')
+    })
+
+    // ---- a luz: 2 pulsos no SVG, cada um com um rastro de 2 pontos ----
+    const NS = 'http://www.w3.org/2000/svg'
+    const criaLuz = () => {
+      const pontos = [0.3, 0.55, 1].map((a, i) => {
+        const g = document.createElementNS(NS, 'g')
+        g.innerHTML = i === 2 ? '<circle r="13" fill="#fff" filter="url(#luz)" /><circle r="8" fill="#fff" />' : `<circle r="${4 + i * 2}" fill="#fff" />`
+        g.dataset.a = a
+        g.setAttribute('opacity', 0)
+        fios.appendChild(g)
+        return g
+      })
+      return pontos
+    }
+    const luzBanco = criaLuz(), luzPagina = criaLuz()
+
+    document.fonts.ready.then(montar)
+
+    function montar() {
+      // ---- os instantes, pela fala do plano (sem fala: os mesmos, proporcionais à duração) ----
+      const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+      const fala = (MOTION.fala || []).map((w) => ({ n: norm(w.texto), ini: +w.ini })).filter((w) => w.n && isFinite(w.ini))
+      const quando = (pref, padrao, desloc) => {
+        const w = fala.find((x) => x.n.startsWith(pref))
+        return Math.max(0.05, Math.min(D - 0.1, w ? w.ini + desloc : (padrao * D) / 11.48))
+      }
+      const tC = quando('visit', 1.18, -0.05)      // 'visita': o clique
+      const tW = quando('wordpress', 2.3, -0.05)   // 'WordPress': o logo
+      const tM = quando('reconstru', 3.36, -0.05)  // 'reconstruir': os moldes
+      const tZ0 = quando('zero', 5.17, -0.1)       // 'do zero': o 1º bloco
+      const tS = quando('servidor', 5.94, -0.05)   // 'servidor': o navegador sobe e o servidor nasce
+      const tP = quando('php', 6.55, 0)            // 'PHP': a 1ª entrega
+      const tQ = quando('requisi', 7.71, 0)        // 'requisições': o banco nasce e a luz começa
+      const tR = quando('torna', 10.14, -0.05)     // 'torna': o relógio cresce ('lento' só vem no fim do plano)
+
+      const chega = motion.curva(0.25, 0.1, 0.1, 1), suave = motion.curva(0.4, 0, 0.2, 1), entra = motion.curva(0.2, 0.6, 0.35, 1)
+      const drift = motion.curva(0.4, 0, 0.6, 0.9)
+      const p = (t, ini, dur) => Math.max(0, Math.min(1, (t - ini) / dur))
+      const mix = (a, b, k) => a + (b - a) * k
+      const pulso = (t, t0) => (t < t0 ? 0 : Math.exp(-(t - t0) * 7))
+
+      // os moldes surgem um a um enquanto 'reconstruir aquela página inteira' é dita
+      const PASSO_MOLDE = Math.min(0.24, Math.max(0.1, (tZ0 - tM - 0.3) / BLOCOS.length))
+      const tMolde = BLOCOS.map((_, i) => tM + i * PASSO_MOLDE)
+
+      // as idas e voltas: cada ciclo tem a ida, uma paradinha no banco, a volta e outra no servidor
+      const CICLO = 0.75, IDA = 0.33, DWELL = 0.05, TOTAL = IDA + DWELL + IDA
+      const idas = []
+      for (let k = 0; tQ + k * CICLO < D - 0.25; k++) idas.push(tQ + k * CICLO)
+
+      // as entregas: a luz sobe do servidor até a página e o bloco entra quando ela chega
+      const SOBE = 0.45
+      const entregas = [{ t: tP, bloco: 1 }]
+      if (idas[1] !== undefined) entregas.push({ t: idas[1] + TOTAL, bloco: 2 })
+      if (idas[3] !== undefined) entregas.push({ t: idas[3] + TOTAL, bloco: 3 })
+      const tFim = D - 0.05
+      const entregasValidas = entregas.filter((e) => e.t + SOBE < tFim)
+      const tBloco = [tZ0, null, null, null, null]
+      entregasValidas.forEach((e) => { tBloco[e.bloco] = e.t + SOBE })
+
+      // os tiques: no meio dos ciclos, em passos arrastados
+      const tiques = []
+      for (let tq = tQ + CICLO / 2; tq < D - 0.03; tq += CICLO / 2) if (tq > tR + 0.1) tiques.push(tq)
+
+      const tl = gsap.timeline({ paused: true })
+      tl.to({}, { duration: 0 }, D)
+
+      // o pico de cada som no instante do movimento: o clique quando o cursor aperta; o molde, o bloco, o servidor, o banco
+      // e o relógio quando aparecem (os cards nascem já visíveis, colados ao anterior); cada ida quando a luz sai do servidor;
+      // o tique quando o ponteiro dá o passo (sem repetir o clique quando cai junto de uma ida)
+      motion.som('clique', tC)
+      motion.som('logo', tW + 0.02)
+      tMolde.forEach((t) => motion.som('molde', t + 0.02))
+      tBloco.forEach((t) => { if (t !== null) motion.som('bloco', t + 0.02) })
+      motion.som('servidor', tS + 0.04)
+      motion.som('banco', tQ + 0.04)
+      idas.forEach((t) => motion.som('ida', t + 0.02))
+      motion.som('relogio', tR + 0.03)
+      tiques.forEach((t) => { if (!idas.some((x) => Math.abs(x - t) < 0.06)) motion.som('tique', t + 0.01) })
+
+      // as posições no palco
+      const SX0 = 540, SX1 = 270, SY0 = 760, SY1 = 724, DX0 = 735, DX1 = 810, WY0 = 490, WY1 = 282
+
+      motion.aCada(function (t) {
+        // ---- a câmera: aproxima devagar do começo ao fim, ainda andando no corte
+        cena.style.transform = `scale(${1 + 0.04 * drift(p(t, 0, D))})`
+
+        // ---- o navegador: no centro, grande; no 'servidor' sobe e assenta em cima
+        const kW = chega(p(t, tS, 0.95))
+        const ws = mix(mix(1.25, 1.22, chega(p(t, 0, 0.9))), 1, kW)
+        const wy = mix(WY0, WY1, kW) + 3 * Math.sin(t * 1.15)
+        pJanela.style.transform = `translate(540px, ${wy}px) scale(${ws})`
+
+        // ---- o cursor: já na tela no 1º quadro, anda até o endereço, clica e sai
+        const kC = chega(p(t, Math.max(0, tC - 1), Math.min(1, tC)))
+        const aperta = t < tC ? 1 : mix(0.82, 1, chega(p(t, tC, 0.3)))
+        const cx = mix(470, 310, kC), cy = mix(300, 30, kC) + 40 * suave(p(t, tC + 0.25, 0.7))
+        pCursor.style.transform = `translate(${cx}px, ${cy}px)`
+        cursor.style.transform = `scale(${aperta})`
+        cursor.style.opacity = 1 - entra(p(t, tC + 0.3, 0.45))
+        const kOnda = p(t, tC, 0.6)
+        onda.style.opacity = t < tC ? 0 : (1 - entra(kOnda)) * 0.85
+        onda.style.transform = `scale(${mix(0.2, 1.15, chega(kOnda))})`
+
+        // ---- o rótulo em cima do navegador
+        selo.style.opacity = entra(p(t, tC, 0.3))
+        selo.style.transform = `translateX(-50%) translateY(${14 * (1 - chega(p(t, tC, 0.8)))}px)`
+
+        // ---- o logo: aparece no 'WordPress' e dá lugar aos moldes
+        const kL = chega(p(t, tW, 0.8)), kLs = entra(p(t, tM, 0.4))
+        logo.style.opacity = 0.42 * entra(p(t, tW, 0.3)) * (1 - kLs)
+        logo.style.transform = `scale(${mix(0.86, 1, kL) * mix(1, 0.9, kLs) * (1 + 0.012 * Math.sin(t * 1.7))})`
+
+        // ---- os moldes e os blocos
+        BLOCOS.forEach((b, i) => {
+          b.molde.style.opacity = entra(p(t, tMolde[i], 0.22))
+          b.molde.style.transform = `scale(${mix(0.96, 1, chega(p(t, tMolde[i], 0.8)))})`
+          const tb = tBloco[i]
+          if (tb === null) return
+          b.bloco.style.opacity = entra(p(t, tb, 0.22))
+          b.bloco.style.transform = `scale(${mix(0.94, 1, chega(p(t, tb, 0.8)))})`
+          b.brilho.style.opacity = t < tb ? 0 : 0.5 * (1 - entra(p(t, tb, 0.55)))
+        })
+
+        // ---- a barra (o endereço): anda, e cada vez mais devagar, sem nunca completar
+        const dC = Math.max(0, t - tC)
+        carga.style.transform = `scaleX(${0.66 * (1 - Math.exp(-dC / 4))})`
+        carga.style.opacity = entra(p(t, tC, 0.2))
+
+        // ---- o relógio: corre rápido no canto; no 'torna' cresce para o meio da página e passa a andar em tiques
+        const kR = chega(p(t, tR, 0.85))
+        relogio.style.opacity = entra(p(t, tC, 0.3))
+        pRelogio.style.transform = `translate(${mix(578, 310, kR)}px, ${mix(28, 216, kR)}px)`
+        relogio.style.transform = `scale(${mix(0.27, 1, kR)})`
+        const corre = 170 * Math.min(Math.max(0, t - tC), Math.max(0, tR - tC)) + 170 * 0.25 * chega(p(t, tR, 0.5)) // a velocidade cai no 'torna'
+        let passos = 0
+        tiques.forEach((tq) => { passos += chega(p(t, tq, 0.16)) })
+        const giro = corre + 22 * passos
+        ponteiroS.setAttribute('transform', `rotate(${giro})`)
+        ponteiroM.setAttribute('transform', `rotate(${giro / 12 + 40})`)
+        pagina.style.opacity = mix(1, 0.62, chega(p(t, tR, 0.7)))
+
+        // ---- o servidor: nasce pequeno, colado embaixo do navegador; nas 'requisições' vai para a esquerda
+        const kS = chega(p(t, tS, 0.95)), kQ = suave(p(t, tQ - 0.05, 0.95)), kB = chega(p(t, tQ - 0.05, 0.95))
+        const sx = mix(SX0, SX1, kQ), sy = mix(SY0, SY1, kS) + 3 * Math.sin(t * 1.3 + 1)
+        const ss = mix(0.35, 1, kS)
+        let batS = 0, batB = 0
+        idas.forEach((i) => { batB = Math.max(batB, pulso(t, i + IDA)); batS = Math.max(batS, pulso(t, i + TOTAL)) })
+        pServidor.style.transform = `translate(${sx}px, ${sy}px)`
+        servidor.style.transform = `scale(${ss * (1 + 0.03 * batS)})`
+        servidor.style.opacity = entra(p(t, tS, 0.16))
+        aroS.style.opacity = 0.75 * batS
+
+        // ---- o banco: nasce pequeno, colado à direita do servidor
+        const dx = mix(DX0, DX1, kB), dy = SY1 + 3 * Math.sin(t * 1.3 + 2.4), ds = mix(0.35, 1, kB)
+        pBanco.style.transform = `translate(${dx}px, ${dy}px)`
+        banco.style.transform = `scale(${ds * (1 + 0.03 * batB)})`
+        banco.style.opacity = entra(p(t, tQ - 0.05, 0.16))
+        aroB.style.opacity = 0.75 * batB
+
+        // ---- os fios, sempre de borda a borda (crescem porque os cards se afastam)
+        const ax = 540, ay = wy + 188 * ws, bx = sx, by = sy - 135 * ss
+        const my = (ay + by) / 2
+        fioA.setAttribute('d', `M${ax} ${ay} C${ax} ${my} ${bx} ${my} ${bx} ${by}`)
+        fioA.style.opacity = entra(p(t, tS, 0.2))
+        const lx0 = sx + 135 * ss, lx1 = dx - 135 * ds
+        fioB.setAttribute('x1', lx0); fioB.setAttribute('y1', sy)
+        fioB.setAttribute('x2', lx1); fioB.setAttribute('y2', dy)
+        fioB.style.opacity = entra(p(t, tQ - 0.05, 0.2))
+
+        // ---- a luz no fio do banco: vai e volta, ida a ida (o rastro é a mesma luz, um pouco antes)
+        const noBanco = (tt) => {
+          for (const i of idas) {
+            if (tt >= i && tt <= i + IDA) return suave(p(tt, i, IDA))
+            if (tt > i + IDA && tt < i + IDA + DWELL) return null
+            if (tt >= i + IDA + DWELL && tt <= i + TOTAL) return 1 - suave(p(tt, i + IDA + DWELL, IDA))
+          }
+          return null
+        }
+        luzBanco.forEach((g, i) => {
+          const u = noBanco(t - (2 - i) * 0.022)
+          if (u === null) return g.setAttribute('opacity', 0)
+          g.setAttribute('opacity', g.dataset.a)
+          g.setAttribute('transform', `translate(${mix(lx0, lx1, u)} ${mix(sy, dy, u)})`)
+        })
+
+        // ---- a luz no fio da página: sobe do servidor, a cada entrega
+        const naPagina = (tt) => {
+          for (const e of entregasValidas) if (tt >= e.t && tt <= e.t + SOBE) return suave(p(tt, e.t, SOBE))
+          return null
+        }
+        luzPagina.forEach((g, i) => {
+          const v = naPagina(t - (2 - i) * 0.022)
+          if (v === null) return g.setAttribute('opacity', 0)
+          const u = 1 - v, n = 1 - u // u: de 0 (na página) a 1 (no servidor), na mesma curva do fio
+          const qx = n * n * n * ax + 3 * n * n * u * ax + 3 * n * u * u * bx + u * u * u * bx
+          const qy = n * n * n * ay + 3 * n * n * u * my + 3 * n * u * u * my + u * u * u * by
+          g.setAttribute('opacity', g.dataset.a)
+          g.setAttribute('transform', `translate(${qx} ${qy})`)
+        })
+      })
+      motion.pronto(tl)
+    }
+  })()
+</script>

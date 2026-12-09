@@ -1,0 +1,76 @@
+{
+ "id": "cerebro-com-ferramentas-3d",
+ "nome": "Cérebro com ferramentas em 3D",
+ "descricao": "A continuação do cerebro-sem-maos-3d, em 3D (Three.js), no palco da vitrine (o fundo #0b0b0c com a grade de 120 px, sem emenda): o 1º quadro é o último dele (o mesmo cérebro de vidro de sulcos acesos em coral, os dois tocos apagados, a mesma câmera e o rótulo CLAUDE (CHAT)). Na palavra 'Claude Code' o rótulo troca em corte seco para CLAUDE CODE. Agora o cérebro ganha as mãos: na palavra 'ferramentas' os tocos acendem em coral e quatro cards de vidro surgem em volta, um por vez (o último até ~5 s), cada um com o ícone e o rótulo em caixa alta (ARQUIVOS, NAVEGADOR, PLANILHAS, APPS); de cada toco um feixe de luz se desenha até o card do seu lado, que acende. A câmera abre para mostrar os quatro e o conjunto gira devagar até o corte. Na palavra 'computador' um pulso de luz sai do cérebro por todos os feixes e os cards piscam. No vertical a cena fica nos ~65% de cima (o ator embaixo, numa janela); a legenda vai em 0,87.",
+ "fundo": "chuva",
+ "duracao": 7.7,
+ "campos": {
+  "rotulo_antes": {
+   "tipo": "texto",
+   "rotulo": "Rótulo no 1º quadro (o mesmo do fim do cerebro-sem-maos-3d; vazio = sem)",
+   "padrao": "Claude (chat)"
+  },
+  "rotulo": {
+   "tipo": "texto",
+   "rotulo": "Rótulo que entra no lugar dele (vazio = sem)",
+   "padrao": "Claude Code"
+  },
+  "ferramenta_1": {
+   "tipo": "texto",
+   "rotulo": "1º card (o ícone de pasta)",
+   "padrao": "Arquivos"
+  },
+  "ferramenta_2": {
+   "tipo": "texto",
+   "rotulo": "2º card (o ícone de navegador)",
+   "padrao": "Navegador"
+  },
+  "ferramenta_3": {
+   "tipo": "texto",
+   "rotulo": "3º card (o ícone de planilha)",
+   "padrao": "Planilhas"
+  },
+  "ferramenta_4": {
+   "tipo": "texto",
+   "rotulo": "4º card (o ícone de apps)",
+   "padrao": "Apps"
+  },
+  "palavra_rotulo": {
+   "tipo": "texto",
+   "rotulo": "Palavra em que o rótulo troca",
+   "padrao": "Code"
+  },
+  "palavra_inicio": {
+   "tipo": "texto",
+   "rotulo": "Palavra em que os tocos acendem e o 1º card surge",
+   "padrao": "ferramentas"
+  },
+  "palavra_pulso": {
+   "tipo": "texto",
+   "rotulo": "Palavra do pulso de luz pelos feixes",
+   "padrao": "computador"
+  }
+ },
+ "sons": {
+  "rotulo": {
+   "rotulo": "O rótulo do alto troca para CLAUDE CODE",
+   "som": "click-small-01",
+   "intensidade": "baixo"
+  },
+  "card": {
+   "rotulo": "Um card de ferramenta surge",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  },
+  "feixe": {
+   "rotulo": "O feixe de luz se desenha do toco até o card",
+   "som": "highlighter-draw-01",
+   "intensidade": "baixo"
+  },
+  "pulso": {
+   "rotulo": "O pulso de luz sai do cérebro por todos os feixes",
+   "som": "correct-ding-02",
+   "intensidade": "baixo"
+  }
+ }
+}

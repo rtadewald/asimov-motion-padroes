@@ -1,0 +1,66 @@
+{
+ "id": "situacoes-teste-3d",
+ "nome": "Situações do teste em 3D",
+ "descricao": "As situações em que o criador testou a ferramenta, em 3D (Three.js), no palco da vitrine (o fundo #0b0b0c com a grade de 120 px, sem emenda) e com o material do entrada-saida-3d: cinco placas de vidro em pé, numa fileira levemente em arco sobre o chão escuro que reflete, cada uma com um ícone desenhado (nota musical, hélice, teclado, copo, duas cabeças) e o rótulo curto em caixa alta no chão (MÚSICA ALTA, VENTILADOR, TECLADO, BAR LOTADO, OUTRA VOZ). No 1º quadro as cinco já estão na tela, apagadas em azul-gelo; na onda elas acendem de leve, uma a uma, da esquerda para a direita; nos checks as quatro primeiras ficam verdes, cada uma com um selo de check que entra com pop (0,15 s entre elas), e a quinta apaga, de fora; na exceção ela acende em âmbar com um selo de exclamação, pulsando até o corte. A câmera faz um dolly lento com órbita leve, sem parar. No vertical a cena fica nos ~65% de cima (13% a 68%), o ator embaixo; a legenda vai em 0,87.",
+ "fundo": "chuva",
+ "duracao": 3.8,
+ "campos": {
+  "rotulo1": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da 1ª placa (nota musical)",
+   "padrao": "MÚSICA ALTA"
+  },
+  "rotulo2": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da 2ª placa (hélice)",
+   "padrao": "VENTILADOR"
+  },
+  "rotulo3": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da 3ª placa (teclado)",
+   "padrao": "TECLADO"
+  },
+  "rotulo4": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da 4ª placa (copo)",
+   "padrao": "BAR LOTADO"
+  },
+  "rotulo5": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da 5ª placa, a exceção (duas cabeças)",
+   "padrao": "OUTRA VOZ"
+  },
+  "tempo_onda": {
+   "tipo": "texto",
+   "rotulo": "Quando a onda começa (s desde o início do plano; 0,22 s entre as placas)",
+   "padrao": "0.25"
+  },
+  "tempo_checks": {
+   "tipo": "texto",
+   "rotulo": "Quando entra o 1º check (s; 0,15 s entre eles)",
+   "padrao": "2.2"
+  },
+  "tempo_excecao": {
+   "tipo": "texto",
+   "rotulo": "Quando a quinta acende em âmbar (s)",
+   "padrao": "3.2"
+  }
+ },
+ "sons": {
+  "onda": {
+   "rotulo": "Cada placa acende de leve (a onda)",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  },
+  "check": {
+   "rotulo": "O selo de check entra com pop",
+   "som": "ui-pop-03",
+   "intensidade": "baixo"
+  },
+  "excecao": {
+   "rotulo": "A quinta placa acende em âmbar com o selo de exclamação",
+   "som": "question-mark-01",
+   "intensidade": "baixo"
+  }
+ }
+}

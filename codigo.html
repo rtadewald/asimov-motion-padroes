@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Código do preset</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;background:#0b0b0c;color:#e6e6e6}pre{margin:0;padding:24px 28px;font:13px/1.6 "SF Mono",Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+header{position:sticky;top:0;padding:12px 28px;background:#141416;border-bottom:1px solid #ffffff1a;font:14px Inter,system-ui,sans-serif;display:flex;gap:16px;align-items:center}
+a{color:#f0a585}</style></head><body>
+<header><a href="index.html">← Padrões de motion</a><span id="t"></span><a id="dl" download>baixar</a></header><pre id="c">carregando…</pre>
+<script>
+const p = new URLSearchParams(location.search).get('p') || ''
+if (!/^exemplos\/[\w-]+\/[\w-]+\/preset\.html$/.test(p)) document.getElementById('c').textContent = 'caminho inválido'
+else {
+  document.getElementById('t').textContent = p
+  document.getElementById('dl').href = p
+  fetch(p).then(r => r.text()).then(t => { document.getElementById('c').textContent = t })
+}
+</script></body></html>

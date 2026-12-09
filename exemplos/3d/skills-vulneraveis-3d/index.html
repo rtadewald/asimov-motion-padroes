@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skills vulneráveis em 3D</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../../../shared/fonts.css">
+<style>
+@font-face { font-family: "SF Pro"; font-weight: 100 900; src: local("SF Pro"), local("SF Pro Display"), local("SF Pro Text"); }
+@font-face { font-family: "SF Pro Rounded"; font-weight: 100 900; src: local("SF Pro Rounded"); }
+@font-face { font-family: "SF Mono"; font-weight: 100 900; src: local("SF Mono"), local("Menlo"); }
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050505}
+#fundo{position:fixed;inset:0;overflow:hidden}
+#palco{position:absolute;top:0;left:0;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;transform-origin:0 0}
+</style>
+<script>
+window.MOTION = {"duracao": 2.3, "largura": 1080, "altura": 1920, "campos": {"rotulo_total": "42 mil skills", "percentual": "26"}, "fala": []}
+// um motion em 3D desenha só na resolução que aparece na janela
+MOTION.pr = Math.max(0.5, Math.min(2, (window.devicePixelRatio || 1) * Math.min(innerWidth / 1080, innerHeight / 1920) || 1))
+</script>
+<script src="../../../shared/gsap.min.js"></script>
+<script src="../../../shared/runtime.js"></script>
+</head><body>
+<div id="fundo"><video src="../../../shared/chuva.mp4" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video></div>
+<div id="palco">
+<script type="application/json" id="preset">{"nome": "Skills vulneráveis em 3D", "descricao": "Uma grade enorme de placas de vidro pequenas (as skills avaliadas) sobre o chão escuro que reflete, em azul-gelo apagado, com a câmera deslizando baixa por cima dela e o rótulo curto do total acima. Na palavra 'vulnerabilidade', uma onda se espalha pela grade e a fração pedida das placas acende em vermelho (as outras só piscam com a frente da onda); no número dito, o percentual entra grande em Inter, vermelho emissivo com bloom, em pé no meio da grade, refletido no chão.", "fundo": "chuva", "duracao": 2.3, "a_revisar": true, "sons": {"onda": {"rotulo": "A onda acende as placas", "som": "counting-results-01", "intensidade": "baixo"}, "numero": {"rotulo": "O percentual entra", "som": "ui-pop-02", "intensidade": "baixo"}}, "projeto": "skillspector"}</script>
+<script type="application/json" id="campos">{"rotulo_total": {"tipo": "texto", "rotulo": "Rótulo do total (acima da grade)", "padrao": "42 mil skills"}, "percentual": {"tipo": "texto", "rotulo": "Percentual que acende em vermelho", "padrao": "26"}}</script>
+<script type="importmap">{"imports": {"three": "../../../shared/three/three.module.min.js", "three/addons/": "../../../shared/three/addons/"}}</script>
+<style>
+  /* a linguagem do entrada-saida-3d: fundo preto, vidro e metal num chão que reflete, placas emissivas com bloom,
+   * rótulo em caixa alta (Inter) preso à cena, vinheta funda e a câmera sempre andando */
+  #sv3d { position: absolute; inset: 0; overflow: hidden; background: #050607; }
+  #sv3d canvas { position: absolute; inset: 0; display: block; }
+  #vinheta { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 85% 60% at 50% 48%, transparent 42%, rgba(0, 0, 0, .35) 74%, rgba(0, 0, 0, .82) 100%); }
+  #total { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: Inter, sans-serif; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .14em; color: #fff; will-change: transform, opacity;
+    text-shadow: 0 0 18px rgba(200, 225, 255, .45); }
+  #veu { position: absolute; inset: 0; background: #000; pointer-events: none; }
+</style>
+<div id="sv3d">
+  <div id="vinheta"></div>
+  <div id="total"></div>
+  <div id="veu"></div>
+</div>
+<script type="module">
+  import * as THREE from 'three'
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+  import { Reflector } from 'three/addons/objects/Reflector.js'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+  const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+  const C = MOTION.campos || {}
+  const txt = (k, p) => String(C[k] == null || C[k] === '' ? p : C[k]).trim()
+  const alto = H > W // tela cheia (9:16); senão, a dividida (1080×960)
+  const raiz = document.getElementById('sv3d'), veu = document.getElementById('veu'), total = document.getElementById('total')
+  total.textContent = txt('rotulo_total', '42 mil skills')
+  const pct = Math.max(0, Math.min(100, parseFloat(txt('percentual', '26').replace(',', '.').replace('%', '')) || 0))
+  const textoPct = `${String(txt('percentual', '26')).replace('%', '')}%`
+
+  // ── o palco ──
+  const pr = Math.min(2, window.devicePixelRatio || 1)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(pr)
+  renderer.setSize(W, H)
+  renderer.setClearColor(0x050607, 1)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 0.95
+  raiz.insertBefore(renderer.domElement, raiz.firstChild)
+
+  const cena = new THREE.Scene()
+  cena.background = new THREE.Color(0x050607)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  cena.environmentIntensity = 0.45
+
+  const cam = new THREE.PerspectiveCamera(alto ? 42 : 32, W / H, 0.1, 120)
+
+  // a luz: uma de cima, suave (a poça de luz no chão), e um contra-luz frio
+  const topo = new THREE.SpotLight(0xffffff, 140, 30, 0.7, 0.9, 1.6)
+  topo.position.set(0, 10, -2)
+  topo.target.position.set(0, 0, -3)
+  cena.add(topo, topo.target)
+  const contra = new THREE.DirectionalLight(0x9fc4ff, 0.6)
+  contra.position.set(-4, 5, -8)
+  cena.add(contra)
+  cena.add(new THREE.AmbientLight(0xffffff, 0.08))
+
+  // ── o chão: espelho escuro + um véu que apaga o reflexo pela metade + a poça de luz ──
+  const espelho = new Reflector(new THREE.PlaneGeometry(80, 80), {
+    textureWidth: Math.round(W * pr * 0.6), textureHeight: Math.round(H * pr * 0.6), color: 0x6c7076, clipBias: 0.003,
+  })
+  espelho.rotation.x = -Math.PI / 2
+  cena.add(espelho)
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(80, 80),
+    new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.55, metalness: 0.2, transparent: true, opacity: 0.84 }))
+  chao.rotation.x = -Math.PI / 2
+  chao.position.y = 0.002
+  cena.add(chao)
+  const tex = (w, h, f) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    f(c.getContext('2d'))
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    return t
+  }
+  const poca = tex(256, 256, (g) => {
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    gr.addColorStop(0, 'rgba(255,255,255,0.5)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+  })
+  const pocaM = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshBasicMaterial({ map: poca, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, color: 0x5d6673, opacity: 0.5 }))
+  pocaM.rotation.x = -Math.PI / 2
+  pocaM.position.set(0, 0.004, -4)
+  cena.add(pocaM)
+
+  // ── a grade: placas de vidro (o corpo escuro) com a face de cima acesa (as arestas e um véu de luz por dentro) ──
+  const PASSO = 0.36, LADO = 0.28, ESP = 0.05
+  const NX = 71, NZ = 96, Z0 = 3.4 // da frente (z = Z0) para o fundo
+  const N = NX * NZ
+  const corpo = new THREE.InstancedMesh(new RoundedBoxGeometry(LADO, ESP, LADO, 2, 0.016),
+    new THREE.MeshStandardMaterial({ color: 0x10141a, metalness: 0.7, roughness: 0.16, transparent: true, opacity: 0.88 }), N)
+  const face = tex(128, 128, (g) => {
+    const r = 14, a = 5, b = 123
+    const caminho = () => { g.beginPath(); g.roundRect(a, a, b - a, b - a, r) }
+    caminho(); g.fillStyle = 'rgba(255,255,255,0.16)'; g.fill()
+    const gr = g.createLinearGradient(0, 0, 128, 128) // um brilho de vidro na diagonal
+    gr.addColorStop(0, 'rgba(255,255,255,0.22)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.06)')
+    caminho(); g.fillStyle = gr; g.fill()
+    caminho(); g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,1)'; g.stroke()
+  })
+  const topoGeo = new THREE.PlaneGeometry(LADO * 0.98, LADO * 0.98)
+  topoGeo.rotateX(-Math.PI / 2)
+  const tampa = new THREE.InstancedMesh(topoGeo, new THREE.MeshBasicMaterial({ map: face, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending }), N)
+  cena.add(corpo, tampa)
+
+  // cada placa: o lugar, a distância até a origem da onda e se é uma das vulneráveis (sorteio fixo: a exportação sai igual)
+  const ORIGEM = new THREE.Vector2(0, -4.6)
+  const px = new Float32Array(N), pz = new Float32Array(N), dist = new Float32Array(N), fase = new Float32Array(N)
+  const verm = new Uint8Array(N)
+  let s = 12345
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647)
+  for (let iz = 0, j = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++, j++) {
+    px[j] = (ix - (NX - 1) / 2) * PASSO
+    pz[j] = Z0 - iz * PASSO
+    dist[j] = Math.hypot(px[j] - ORIGEM.x, pz[j] - ORIGEM.y) + rnd() * 0.5 // a frente da onda um pouco irregular
+    fase[j] = rnd() * Math.PI * 2
+    verm[j] = rnd() < pct / 100 ? 1 : 0
+  }
+
+  // ── o percentual: em pé no meio da grade, vermelho emissivo (bloom), refletido no chão ──
+  const NUM_H = alto ? 1.0 : 0.8 // a altura do texto na cena
+  let numero = null
+  function montarNumero() {
+    const fs = 420, padX = 40, padY = 60
+    const g0 = document.createElement('canvas').getContext('2d')
+    g0.font = `600 ${fs}px Inter`
+    const larg = Math.ceil(g0.measureText(textoPct).width) + padX * 2, alt = Math.ceil(fs * 1.0) + padY * 2
+    const mapa = tex(larg, alt, (g) => {
+      g.font = `600 ${fs}px Inter`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'
+      g.fillText(textoPct, larg / 2, alt - padY - fs * 0.02)
+    })
+    const h = NUM_H * alt / (fs * 0.73) // fs*0.73 ≈ a altura dos algarismos
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(h * larg / alt, h),
+      new THREE.MeshBasicMaterial({ map: mapa, transparent: true, alphaTest: 0.02, color: new THREE.Color(1, 0.16, 0.13).multiplyScalar(2.2),
+        fog: false, depthWrite: true }))
+    m.userData = { base: (padY + fs * 0.02) / alt * h } // do pé da textura até a linha de base
+    m.visible = false
+    cena.add(m)
+    return m
+  }
+
+  // ── o tempo: a palavra dita (sem a fala, na proporção) ──
+  const norm = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+  const quando = (teste, padrao) => {
+    const f = (MOTION.fala || []).filter((w) => teste(norm(w.texto)))
+    return f.length ? Math.max(0.15, Math.min(D - 0.35, +f[f.length - 1].ini)) : padrao
+  }
+  const tV = quando((n) => n.startsWith('vulnerab'), D * 0.22)
+  const nDito = norm(String(pct).split('.')[0])
+  const tN = Math.max(tV + 0.35, quando((n) => n === nDito || n === norm(textoPct), Math.min(D - 0.5, tV + 0.85)))
+  const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+  const DUR_ONDA = Math.min(1.1, Math.max(0.6, D - tV - 0.15)), R_MAX = 26
+
+  // ── a câmera: baixa, deslizando por cima da grade (dolly para a frente e um arco lateral leve); nunca para ──
+  const anda = motion.curva(0.3, 0.05, 0.4, 0.82)
+  const vAlvo = new THREE.Vector3()
+  function camera(t) {
+    const p = anda(Math.max(0, Math.min(1, t / D)))
+    const x = -0.7 + 1.2 * p, y = (alto ? 2.9 : 2.2) - 0.25 * p, z = 4.6 - 1.2 * p
+    vAlvo.set(0.1 * p, alto ? -0.75 : 0.2, -6)
+    cam.position.set(x, y, z)
+    cam.lookAt(vAlvo)
+    cam.updateMatrixWorld()
+  }
+  cena.fog = new THREE.Fog(0x050607, 6, 24)
+
+  // ── o pós: bloom ──
+  const composer = new EffectComposer(renderer)
+  composer.setPixelRatio(pr)
+  composer.setSize(W, H)
+  composer.addPass(new RenderPass(cena, cam))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.6, 0.5, 0.3))
+  composer.addPass(new OutputPass())
+
+  // ── a cena num instante ──
+  const mat = new THREE.Matrix4(), mat2 = new THREE.Matrix4(), cor = new THREE.Color()
+  const GELO = new THREE.Color(0x9cc8ff), RUBRO = new THREE.Color(1, 0.07, 0.05)
+  const vNum = new THREE.Vector3()
+  function grade(t) {
+    const pOnda = t < tV ? 0 : CASA(Math.min(1, (t - tV) / DUR_ONDA))
+    const raio = R_MAX * pOnda
+    for (let j = 0; j < N; j++) {
+      const frente = raio - dist[j] // > 0: a onda já passou
+      const crista = t < tV ? 0 : Math.exp(-((frente - 0.4) * (frente - 0.4)) / 0.8) // o clarão da frente da onda
+      const vivo = 0.5 + 0.5 * Math.sin(t * 2.6 + fase[j]) // a grade respira (a cena nunca para)
+      let lift = 0
+      if (verm[j] && frente > 0) {
+        const a = Math.min(1, frente / 0.9)
+        const flash = Math.exp(-frente / 1.6)
+        cor.copy(GELO).multiplyScalar(0.28).lerp(RUBRO, a).multiplyScalar(a * (1.5 + 2.6 * flash + 0.25 * vivo) + (1 - a) * 0.3)
+        lift = 0.05 * flash * a
+      } else {
+        cor.copy(GELO).multiplyScalar(0.24 + 0.06 * vivo + 0.7 * crista)
+      }
+      tampa.setColorAt(j, cor)
+      mat.makeTranslation(px[j], ESP / 2 + lift, pz[j])
+      corpo.setMatrixAt(j, mat)
+      mat2.makeTranslation(px[j], ESP + 0.002 + lift, pz[j])
+      tampa.setMatrixAt(j, mat2)
+    }
+    corpo.instanceMatrix.needsUpdate = true
+    tampa.instanceMatrix.needsUpdate = true
+    tampa.instanceColor.needsUpdate = true
+  }
+  function desenhar(t) {
+    camera(t)
+    grade(t)
+    // o percentual: sobe um pouco do chão e cresce de leve enquanto acende (entrada curta, chegada longa)
+    let topoNum = 0
+    if (numero) {
+      const e = t < tN ? 0 : CASA(Math.min(1, (t - tN) / 0.85))
+      const sc = 0.86 + 0.14 * e + 0.02 * Math.max(0, (t - tN - 0.85)) // depois de chegar, segue crescendo devagarinho
+      numero.visible = e > 0
+      numero.scale.setScalar(sc)
+      const h = numero.geometry.parameters.height * sc
+      numero.position.set(0, h / 2 - numero.userData.base * sc + 0.12 - 0.35 * (1 - e), -6)
+      numero.material.opacity = Math.min(1, e * 1.8)
+      numero.material.color.copy(RUBRO).multiplyScalar(1.15 + 1.0 * Math.exp(-Math.max(0, t - tN) / 0.35))
+      topoNum = numero.position.y + h / 2
+    }
+    // o rótulo do total: acima do lugar do percentual, preso à cena
+    vNum.set(0, NUM_H * 1.32 + 0.12, -6).project(cam)
+    const x = (vNum.x * 0.5 + 0.5) * W, y = (-vNum.y * 0.5 + 0.5) * H
+    total.style.transform = `translate(${(x - total.offsetWidth / 2).toFixed(1)}px, ${(y - total.offsetHeight).toFixed(1)}px)`
+    total.style.opacity = (0.82 + 0.18 * CASA(Math.min(1, t / 0.6))).toFixed(3)
+    composer.render()
+  }
+
+  // ── a timeline (quem manda no tempo é o app) ──
+  Promise.all([document.fonts.load('600 420px Inter'), document.fonts.load('500 44px Inter')]).catch(() => null).then(() => document.fonts.ready).then(() => {
+    numero = montarNumero()
+    total.style.fontSize = `${alto ? 44 : 36}px`
+    const tl = gsap.timeline({ paused: true })
+    tl.to({}, { duration: D }, 0)
+    tl.fromTo(veu, { opacity: 0.4 }, { opacity: 0, duration: Math.min(0.45, D * 0.2), ease: CASA }, 0)
+    motion.som('onda', tV, DUR_ONDA * 0.85)
+    motion.som('numero', tN)
+    motion.aCada(desenhar)
+    motion.pronto(tl)
+  })
+</script>
+
+</div>
+<script>
+(function () {
+  var W = 1080, H = 1920, palco = document.getElementById('palco')
+  var caber = function () {
+    var s = Math.min(innerWidth / W, innerHeight / H)
+    palco.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')'
+  }
+  addEventListener('resize', caber); caber()
+  // a cena anda sozinha em loop: a duração + 0,6 s parada no fim
+  var ini = performance.now(), ocupado = false
+  var passo = function (agora) {
+    if (!ocupado && window.__ir) {
+      ocupado = true
+      window.__ir(((agora - ini) / 1000) % (MOTION.duracao + 0.6)).then(function () { ocupado = false })
+    }
+    requestAnimationFrame(passo)
+  }
+  requestAnimationFrame(passo)
+})()
+</script>
+</body></html>

@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Situações do teste em 3D</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../../../shared/fonts.css">
+<style>
+@font-face { font-family: "SF Pro"; font-weight: 100 900; src: local("SF Pro"), local("SF Pro Display"), local("SF Pro Text"); }
+@font-face { font-family: "SF Pro Rounded"; font-weight: 100 900; src: local("SF Pro Rounded"); }
+@font-face { font-family: "SF Mono"; font-weight: 100 900; src: local("SF Mono"), local("Menlo"); }
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050505}
+#fundo{position:fixed;inset:0;overflow:hidden}
+#palco{position:absolute;top:0;left:0;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;transform-origin:0 0}
+</style>
+<script>
+window.MOTION = {"duracao": 3.8, "largura": 1080, "altura": 1920, "campos": {"rotulo1": "MÚSICA ALTA", "rotulo2": "VENTILADOR", "rotulo3": "TECLADO", "rotulo4": "BAR LOTADO", "rotulo5": "OUTRA VOZ", "tempo_onda": "0.25", "tempo_checks": "2.2", "tempo_excecao": "3.2"}, "fala": []}
+// um motion em 3D desenha só na resolução que aparece na janela
+MOTION.pr = Math.max(0.5, Math.min(2, (window.devicePixelRatio || 1) * Math.min(innerWidth / 1080, innerHeight / 1920) || 1))
+</script>
+<script src="../../../shared/gsap.min.js"></script>
+<script src="../../../shared/runtime.js"></script>
+</head><body>
+<div id="fundo"><video src="../../../shared/chuva.mp4" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video></div>
+<div id="palco">
+<script type="application/json" id="preset">{"nome": "Situações do teste em 3D", "descricao": "As situações em que o criador testou a ferramenta, em 3D (Three.js), no palco da vitrine (o fundo #0b0b0c com a grade de 120 px, sem emenda) e com o material do entrada-saida-3d: cinco placas de vidro em pé, numa fileira levemente em arco sobre o chão escuro que reflete, cada uma com um ícone desenhado (nota musical, hélice, teclado, copo, duas cabeças) e o rótulo curto em caixa alta no chão (MÚSICA ALTA, VENTILADOR, TECLADO, BAR LOTADO, OUTRA VOZ). No 1º quadro as cinco já estão na tela, apagadas em azul-gelo; na onda elas acendem de leve, uma a uma, da esquerda para a direita; nos checks as quatro primeiras ficam verdes, cada uma com um selo de check que entra com pop (0,15 s entre elas), e a quinta apaga, de fora; na exceção ela acende em âmbar com um selo de exclamação, pulsando até o corte. A câmera faz um dolly lento com órbita leve, sem parar. No vertical a cena fica nos ~65% de cima (13% a 68%), o ator embaixo; a legenda vai em 0,87.", "fundo": "chuva", "duracao": 3.8, "miniatura": 3.6, "a_revisar": true, "sons": {"onda": {"rotulo": "Cada placa acende de leve (a onda)", "som": "click-small-03", "intensidade": "baixo"}, "check": {"rotulo": "O selo de check entra com pop", "som": "ui-pop-03", "intensidade": "baixo"}, "excecao": {"rotulo": "A quinta placa acende em âmbar com o selo de exclamação", "som": "question-mark-01", "intensidade": "baixo"}}, "projeto": "voice-isolator"}</script>
+<script type="application/json" id="campos">{"rotulo1": {"tipo": "texto", "rotulo": "Rótulo da 1ª placa (nota musical)", "padrao": "MÚSICA ALTA"}, "rotulo2": {"tipo": "texto", "rotulo": "Rótulo da 2ª placa (hélice)", "padrao": "VENTILADOR"}, "rotulo3": {"tipo": "texto", "rotulo": "Rótulo da 3ª placa (teclado)", "padrao": "TECLADO"}, "rotulo4": {"tipo": "texto", "rotulo": "Rótulo da 4ª placa (copo)", "padrao": "BAR LOTADO"}, "rotulo5": {"tipo": "texto", "rotulo": "Rótulo da 5ª placa, a exceção (duas cabeças)", "padrao": "OUTRA VOZ"}, "tempo_onda": {"tipo": "texto", "rotulo": "Quando a onda começa (s desde o início do plano; 0,22 s entre as placas)", "padrao": "0.25"}, "tempo_checks": {"tipo": "texto", "rotulo": "Quando entra o 1º check (s; 0,15 s entre eles)", "padrao": "2.2"}, "tempo_excecao": {"tipo": "texto", "rotulo": "Quando a quinta acende em âmbar (s)", "padrao": "3.2"}}</script>
+<script type="importmap">{"imports": {"three": "../../../shared/three/three.module.min.js", "three/addons/": "../../../shared/three/addons/"}}</script>
+<style>
+  /* o palco da vitrine (o mesmo fundo e a mesma grade do automacao-diaria-3d, sem emenda) e, no canvas de cima, a
+   * linguagem do entrada-saida-3d: vidro de arestas acesas e metal, um chão que só reflete, bloom e a câmera sempre andando */
+  #st3d { position: absolute; inset: 0; overflow: hidden; background: #0b0b0c; }
+  #grade { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+    background-size: 120px 120px; background-position: -1px 40px; }
+  #st3d canvas { position: absolute; left: 0; display: block; }
+  .rot3d { position: absolute; left: 0; top: 0; font-family: Inter, sans-serif; font-weight: 600; text-align: center; white-space: pre;
+    text-transform: uppercase; letter-spacing: .02em; line-height: 1.12; color: #fff; will-change: transform, opacity;
+    text-shadow: 0 0 18px rgba(255, 255, 255, .35); }
+</style>
+<div id="st3d">
+  <div id="grade"></div>
+  <div class="rot3d"></div><div class="rot3d"></div><div class="rot3d"></div><div class="rot3d"></div><div class="rot3d"></div>
+</div>
+<script type="module">
+  import * as THREE from 'three'
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+  import { Reflector } from 'three/addons/objects/Reflector.js'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+  import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
+
+  const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+  const C = MOTION.campos || {}
+  const txt = (k, p) => String(C[k] == null || String(C[k]).trim() === '' ? p : C[k]).trim()
+  const num = (k, p) => { const v = parseFloat(String(C[k] == null ? '' : C[k]).replace(',', '.')); return Number.isFinite(v) ? v : p }
+  const alto = H > W // o vertical da vitrine (1080×1920, o ator embaixo numa janela); senão, a dividida (1080×960)
+  const raiz = document.getElementById('st3d')
+  const rots = [...raiz.querySelectorAll('.rot3d')]
+  const PADROES = ['MÚSICA ALTA', 'VENTILADOR', 'TECLADO', 'BAR LOTADO', 'OUTRA VOZ']
+  // um rótulo de várias palavras quebra em duas linhas, no espaço mais perto do meio (cada placa, um bloco curto)
+  const duasLinhas = (s) => {
+    const ps = [...s.matchAll(/\s+/g)].map((m) => m.index)
+    if (!ps.length) return s
+    const k = ps.reduce((a, b) => Math.abs(b - s.length / 2) < Math.abs(a - s.length / 2) ? b : a)
+    return s.slice(0, k).trim() + '\n' + s.slice(k).trim()
+  }
+  rots.forEach((r, i) => { r.textContent = duasLinhas(txt(`rotulo${i + 1}`, PADROES[i])) })
+
+  // ── os tempos (s desde o começo do plano): a onda, os checks e a exceção ──
+  const lim = (x) => Math.max(0, Math.min(1, x))
+  const PASSO_ONDA = 0.22, PASSO_CHECK = 0.15
+  const tOnda = Math.max(0, num('tempo_onda', 0.25))
+  const tChecks = Math.max(tOnda + 4 * PASSO_ONDA + 0.2, num('tempo_checks', 2.2))
+  const tExc = Math.min(D - 0.25, Math.max(tChecks + 3 * PASSO_CHECK + 0.2, num('tempo_excecao', 3.2)))
+  const tW = [0, 1, 2, 3, 4].map((i) => tOnda + i * PASSO_ONDA)
+  const tC = [0, 1, 2, 3].map((i) => tChecks + i * PASSO_CHECK)
+
+  // o canvas: no vertical, a faixa de cima da vitrine (entre a barra do Instagram, 13%, e a cabeça do ator, 68%)
+  const Y0 = alto ? Math.round(H * 0.13) : 0
+  const AH = alto ? Math.round(H * 0.68) - Y0 : H
+
+  // ── o palco ──
+  const pr = MOTION.pr || Math.min(2, window.devicePixelRatio || 1)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(pr)
+  renderer.setSize(W, AH)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  const EXPO = 0.9
+  renderer.toneMappingExposure = EXPO
+  renderer.domElement.style.top = `${Y0}px`
+  raiz.insertBefore(renderer.domElement, raiz.children[1])
+
+  // o fundo do canvas é a mesma grade da vitrine, no mesmo lugar, com a cor pré-compensada do ACES (o OutputPass aplica
+  // o tone mapping no quadro inteiro): na tela sai exatamente #0b0b0c e as linhas de 1 px, sem emenda com o HTML em volta
+  const lin = (s) => s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+  const srgb = (l) => l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055
+  const antesDoAces = (s8) => {
+    const L = lin(s8 / 255), a = 0.0245786, b = 0.000090537, c = 0.983729, d = 0.4329510, e = 0.238081
+    const A = 1 - L * c, B = a - L * d, Cq = -(b + L * e)
+    const v = (-B + Math.sqrt(B * B - 4 * A * Cq)) / (2 * A)
+    return Math.max(0, v * 0.6 / EXPO)
+  }
+  const css = (r, g, b) => `rgb(${[r, g, b].map((x) => Math.round(srgb(antesDoAces(x)) * 255)).join(',')})`
+  const FUNDO = [11, 11, 12], LINHA = [26, 26, 27] // #0b0b0c e a linha (branco a 6% por cima dele)
+  const desenharGrade = (cor) => {
+    const c = document.createElement('canvas'); c.width = Math.round(W * pr); c.height = Math.round(AH * pr)
+    const g = c.getContext('2d')
+    g.fillStyle = cor(FUNDO); g.fillRect(0, 0, c.width, c.height)
+    g.fillStyle = cor(LINHA)
+    const lp = Math.max(1, Math.round(pr))
+    for (let y = ((40 - Y0) % 120 + 120) % 120; y < AH; y += 120) g.fillRect(0, Math.round(y * pr), c.width, lp)
+    for (let x = 119; x < W; x += 120) g.fillRect(Math.round(x * pr), 0, lp, c.height)
+    const t = new THREE.CanvasTexture(c)
+    t.minFilter = t.magFilter = THREE.NearestFilter
+    t.generateMipmaps = false
+    return t
+  }
+  const gradeTex = desenharGrade((v) => css(...v))
+  gradeTex.colorSpace = THREE.SRGBColorSpace
+  const cena = new THREE.Scene()
+  cena.background = gradeTex
+  const corFundo = new THREE.Color().setRGB(...FUNDO.map(antesDoAces), THREE.LinearSRGBColorSpace)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  cena.environmentIntensity = 0.35
+
+  const cam = new THREE.PerspectiveCamera(30, W / AH, 0.1, 120)
+
+  // a luz: uma de cima, suave (a poça de luz no chão), e um contra-luz frio
+  const topo = new THREE.SpotLight(0xffffff, 110, 30, 0.7, 0.85, 1.6)
+  topo.position.set(0, 11, 4)
+  topo.target.position.set(0, 0, 0)
+  cena.add(topo, topo.target)
+  const contra = new THREE.DirectionalLight(0x9fc4ff, 0.45)
+  contra.position.set(-4, 5, -6)
+  cena.add(contra)
+  cena.add(new THREE.AmbientLight(0xffffff, 0.08))
+
+  // ── o chão: só o reflexo (somado por cima da grade, que continua à mostra), apagando nas bordas ──
+  const pocas = []
+  const espelho = new Reflector(new THREE.PlaneGeometry(24, 24), {
+    textureWidth: Math.round(W * pr * 0.6), textureHeight: Math.round(AH * pr * 0.6), color: 0xffffff, clipBias: 0.003,
+  })
+  espelho.rotation.x = -Math.PI / 2
+  espelho.material.vertexShader = espelho.material.vertexShader
+    .replace('void main() {', 'varying vec2 vPlano;\nvoid main() {\nvPlano = position.xy;')
+  espelho.material.fragmentShader = espelho.material.fragmentShader
+    .replace('void main() {', 'varying vec2 vPlano;\nuniform float uFundo;\nvoid main() {')
+    .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
+      'vec2 q = vPlano / vec2(5.4, vPlano.y > 0.0 ? 3.2 : 2.6);\nfloat r = length(q);\nfloat fy = smoothstep(0.0, uFundo, gl_FragCoord.y);\ngl_FragColor = vec4(base.rgb * 0.22 * (1.0 - smoothstep(0.3, 1.0, r)) * fy, 1.0);')
+  espelho.material.uniforms.uFundo = { value: AH * pr * 0.14 } // o reflexo some antes da borda de baixo do canvas
+  espelho.material.transparent = true
+  espelho.material.blending = THREE.AdditiveBlending
+  espelho.material.depthWrite = false
+  {
+    const orig = espelho.onBeforeRender
+    espelho.onBeforeRender = function (...a) {
+      cena.background = null
+      pocas.forEach((p) => { p.visible = false })
+      orig.apply(this, a)
+      cena.background = gradeTex
+      pocas.forEach((p) => { p.visible = true })
+    }
+  }
+  cena.add(espelho)
+  cena.fog = new THREE.Fog(corFundo, 14, 30)
+
+  const tex = (w, h, f) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    f(c.getContext('2d'))
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    return t
+  }
+  const radial = (stops) => tex(256, 256, (g) => {
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    stops.forEach(([p, a]) => gr.addColorStop(p, `rgba(255,255,255,${a})`))
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+  })
+  const poca = radial([[0, 0.55], [0.45, 0.16], [1, 0]])
+  const halo = radial([[0, 1], [0.2, 0.5], [0.5, 0.12], [1, 0]])
+
+  // ── os ícones: desenhados à mão num canvas (traço branco, tingido pelo material) ──
+  const icone = (desenho) => tex(512, 512, (g) => {
+    g.strokeStyle = g.fillStyle = '#fff'
+    g.lineWidth = 22; g.lineCap = 'round'; g.lineJoin = 'round'
+    desenho(g)
+  })
+  const ICONES = [
+    (g) => { // a nota musical (duas colcheias ligadas)
+      const cabeca = (x, y) => { g.save(); g.translate(x, y); g.rotate(-0.42); g.beginPath(); g.ellipse(0, 0, 62, 44, 0, 0, Math.PI * 2); g.fill(); g.restore() }
+      cabeca(168, 382); cabeca(358, 342)
+      g.lineWidth = 24
+      g.beginPath(); g.moveTo(222, 368); g.lineTo(222, 138); g.stroke()
+      g.beginPath(); g.moveTo(412, 328); g.lineTo(412, 98); g.stroke()
+      g.lineWidth = 50; g.lineCap = 'butt'
+      g.beginPath(); g.moveTo(210, 146); g.lineTo(424, 106); g.stroke()
+      g.lineWidth = 30
+      g.beginPath(); g.moveTo(210, 206); g.lineTo(424, 166); g.stroke()
+    },
+    (g) => { // a hélice do ventilador (o aro, o miolo e três pás)
+      g.beginPath(); g.arc(256, 256, 214, 0, Math.PI * 2); g.lineWidth = 18; g.stroke()
+      for (let k = 0; k < 3; k++) {
+        g.save(); g.translate(256, 256); g.rotate(k * Math.PI * 2 / 3)
+        g.beginPath(); g.moveTo(0, -30)
+        g.bezierCurveTo(30, -90, 120, -170, 40, -186)
+        g.bezierCurveTo(-30, -196, -46, -110, -22, -34)
+        g.closePath(); g.fill(); g.restore()
+      }
+      g.beginPath(); g.arc(256, 256, 40, 0, Math.PI * 2); g.fill()
+    },
+    (g) => { // o teclado (a moldura, três fileiras de teclas e a barra de espaço)
+      g.lineWidth = 18
+      const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r) }
+      rr(40, 136, 432, 250, 30); g.stroke()
+      const k = 46, gap = 12, x0 = 84
+      for (let lin = 0; lin < 3; lin++) {
+        const n = lin === 1 ? 6 : 7, off = lin === 1 ? (k + gap) / 2 : 0
+        for (let c = 0; c < n; c++) { rr(x0 + off + c * (k + gap) - (lin === 1 ? 0 : 0), 168 + lin * (k + gap - 6), k, k - 8, 8); g.fill() }
+      }
+      rr(150, 322, 212, 34, 10); g.fill()
+    },
+    (g) => { // o copo (um copo de chope: o vidro, a espuma e as bolhas)
+      g.lineWidth = 20
+      g.beginPath(); g.moveTo(140, 104); g.lineTo(372, 104); g.lineTo(340, 440); g.lineTo(172, 440); g.closePath(); g.stroke()
+      // a espuma, em ondinhas, e o líquido abaixo dela
+      g.beginPath(); g.moveTo(146, 176)
+      for (let x = 146; x < 366; x += 44) g.quadraticCurveTo(x + 22, 150, x + 44, 176)
+      g.stroke()
+      g.lineWidth = 0
+      for (const [x, y, r] of [[226, 360, 15], [292, 300, 12], [250, 250, 10], [300, 392, 10]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill() }
+    },
+    (g) => { // duas cabeças (uma atrás da outra)
+      const pessoa = (x, y, s, encher) => {
+        g.beginPath(); g.arc(x, y, 62 * s, 0, Math.PI * 2)
+        encher ? g.fill() : g.stroke()
+        g.beginPath(); g.moveTo(x - 118 * s, y + 210 * s)
+        g.bezierCurveTo(x - 118 * s, y + 104 * s, x + 118 * s, y + 104 * s, x + 118 * s, y + 210 * s)
+        g.closePath()
+        encher ? g.fill() : g.stroke()
+      }
+      g.lineWidth = 18
+      pessoa(186, 150, 1, false)
+      g.globalCompositeOperation = 'destination-out'
+      g.lineWidth = 60; pessoa(310, 214, 1.05, true); pessoa(310, 214, 1.05, false)
+      g.globalCompositeOperation = 'source-over'
+      g.lineWidth = 18; pessoa(310, 214, 1.05, false)
+    },
+  ]
+
+  // os selos: o check (verde) e a exclamação (âmbar), um disco com o símbolo vazado em branco
+  const selo = (cor, desenho) => tex(256, 256, (g) => {
+    g.fillStyle = cor; g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill()
+    g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round'
+    desenho(g)
+  })
+  const texCheck = selo('#22c46b', (g) => { g.lineWidth = 26; g.beginPath(); g.moveTo(74, 132); g.lineTo(112, 172); g.lineTo(184, 90); g.stroke() })
+  const texExc = selo('#f08a1c', (g) => { g.lineWidth = 28; g.beginPath(); g.moveTo(128, 62); g.lineTo(128, 142); g.stroke(); g.beginPath(); g.arc(128, 188, 17, 0, Math.PI * 2); g.fill() })
+
+  // um retângulo arredondado vazado (as arestas acesas do vidro)
+  const rrShape = (w, h, r) => {
+    const s = new THREE.Shape(), x = -w / 2, y = -h / 2
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r)
+    s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+    s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r)
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y)
+    return s
+  }
+  const moldura = (w, h, r, e) => {
+    const s = rrShape(w, h, r)
+    s.holes.push(rrShape(w - 2 * e, h - 2 * e, r - e))
+    return new THREE.ShapeGeometry(s, 16)
+  }
+
+  const GELO = new THREE.Color(0x9cc8ff), VERDE = new THREE.Color(0x3ee08a), AMBAR = new THREE.Color(0xff9a3c), BRANCO = new THREE.Color(0xdfe8f5)
+  const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+  const POP = (x) => { const c1 = 2.1, c3 = c1 + 1; return x <= 0 ? 0 : x >= 1 ? 1 : 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2) }
+
+  // ════ as cinco placas ════
+  const N = 5, PW = 1.0, PH = 2.6, T = 0.05, RAIO = 0.12, SP = 1.2, ARCO = 0.07, FOCO = 9
+  const BASE_H = 0.16, BASE_W = 0.78, BASE_D = 0.44
+  const matMetal = new THREE.MeshStandardMaterial({ color: 0x3a3631, metalness: 0.85, roughness: 0.32 })
+  const geoBase = new RoundedBoxGeometry(BASE_W, BASE_H, BASE_D, 3, 0.04)
+  const geoVidro = new RoundedBoxGeometry(PW, PH, T, 4, 0.02)
+  const geoMoldura = moldura(PW, PH, RAIO, 0.02)
+  const geoBrilho = new THREE.PlaneGeometry(PW - 0.06, PH - 0.06)
+  const texBrilho = tex(64, 256, (g) => { // o vidro aceso: mais forte embaixo, apagando para cima
+    const gr = g.createLinearGradient(0, 0, 0, 256)
+    gr.addColorStop(0, 'rgba(255,255,255,0.25)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,1)')
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 256)
+  })
+  const ICO = 0.72 // o lado do ícone
+  const placas = ICONES.map((desenho, i) => {
+    const u = i - (N - 1) / 2
+    const x = u * SP, z = ARCO * u * u // as das pontas vêm um pouco para a frente: o arco abraça a câmera
+    const g = new THREE.Group()
+    g.position.set(x, 0, z)
+    g.rotation.y = Math.atan2(-x, FOCO - z) // de frente para o foco, à frente da fileira
+    cena.add(g)
+    const base = new THREE.Mesh(geoBase, matMetal); base.position.y = BASE_H / 2; g.add(base)
+    const matFilete = new THREE.MeshBasicMaterial({ color: GELO.clone() })
+    const filete = new THREE.Mesh(new THREE.BoxGeometry(BASE_W - 0.16, 0.02, 0.01), matFilete)
+    filete.position.set(0, BASE_H * 0.4, BASE_D / 2 + 0.006)
+    g.add(filete)
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: poca, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, color: 0x7d8796, opacity: 0.4 }))
+    p.rotation.x = -Math.PI / 2; p.position.set(0, 0.004, 0.15)
+    g.add(p); pocas.push(p)
+    // a placa: o corpo de vidro quase invisível, as arestas acesas na frente e atrás, o brilho de dentro e o ícone
+    const placa = new THREE.Group()
+    placa.position.y = BASE_H - 0.03 + PH / 2
+    g.add(placa)
+    const vidro = new THREE.Mesh(geoVidro, new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.05, roughness: 0.05,
+      metalness: 0, depthWrite: false, envMapIntensity: 0.6 }))
+    placa.add(vidro)
+    const matMold = new THREE.MeshBasicMaterial({ color: GELO.clone(), transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+    for (const zz of [T / 2 + 0.002, -T / 2 - 0.002]) { const m = new THREE.Mesh(geoMoldura, matMold); m.position.z = zz; placa.add(m) }
+    const matBrilho = new THREE.MeshBasicMaterial({ map: texBrilho, color: GELO.clone(), transparent: true, opacity: 0.05, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+    const brilho = new THREE.Mesh(geoBrilho, matBrilho); placa.add(brilho)
+    const matIco = new THREE.MeshBasicMaterial({ map: icone(desenho), color: GELO.clone(), transparent: true, opacity: 0.5, depthWrite: false,
+      blending: THREE.AdditiveBlending })
+    const ico = new THREE.Mesh(new THREE.PlaneGeometry(ICO, ICO), matIco)
+    ico.position.set(0, PH * 0.08, T / 2 + 0.006)
+    placa.add(ico)
+    // o selo: no alto da placa, à frente, sobre a aresta de cima
+    const sel = new THREE.Group()
+    sel.position.set(0, PH / 2 - 0.02, T / 2 + 0.07)
+    sel.visible = false
+    placa.add(sel)
+    const matSelo = new THREE.MeshBasicMaterial({ map: i < 4 ? texCheck : texExc, transparent: true, depthWrite: false })
+    sel.add(new THREE.Mesh(new THREE.CircleGeometry(0.25, 64), matSelo))
+    const matAnel = new THREE.MeshBasicMaterial({ color: (i < 4 ? VERDE : AMBAR).clone().multiplyScalar(2) })
+    sel.add(new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.012, 8, 96), matAnel))
+    const matHalo = new THREE.SpriteMaterial({ map: halo, color: i < 4 ? VERDE : AMBAR, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })
+    const hs = new THREE.Sprite(matHalo); hs.scale.setScalar(1.3); hs.position.z = -0.02; sel.add(hs)
+    return { g, placa, matMold, matBrilho, matIco, ico, matFilete, poca: p, sel, matSelo, matHalo, x, z }
+  })
+
+  // ── a câmera: dolly lento com órbita leve; arranca suave e chega ao corte ainda andando ──
+  const anda = motion.curva(0.3, 0.05, 0.4, 0.82)
+  // a distância: a fileira inteira cabe com folga (as pontas das placas das bordas e os selos), qualquer que seja o ângulo
+  // da órbita; o dolly aproxima de 8% acima disso até o ajuste, sem nunca cortar uma placa
+  const cantos = []
+  for (const pl of [placas[0], placas[N - 1]]) {
+    pl.g.updateMatrixWorld()
+    for (const sx of [-1, 1]) for (const y of [0, BASE_H + PH + 0.28]) cantos.push(new THREE.Vector3(sx * PW / 2, y, 0).applyMatrix4(pl.g.matrixWorld))
+  }
+  const vC = new THREE.Vector3()
+  const LIMX = 1 - 2 * 22 / W, LIMY = 0.9
+  const pousar = (az, el, dist) => {
+    cam.position.set(vAlvo.x + Math.sin(az) * Math.cos(el) * dist, vAlvo.y + Math.sin(el) * dist, vAlvo.z + Math.cos(az) * Math.cos(el) * dist)
+    cam.lookAt(vAlvo)
+    cam.updateMatrixWorld()
+  }
+  const ajuste = (az, el) => {
+    let lo = 2, hi = 60
+    for (let k = 0; k < 24; k++) {
+      const m = (lo + hi) / 2
+      pousar(az, el, m)
+      let pior = 0
+      for (const c of cantos) { vC.copy(c).project(cam); pior = Math.max(pior, Math.abs(vC.x) / LIMX, Math.abs(vC.y) / LIMY) }
+      if (pior > 1) lo = m; else hi = m
+    }
+    return hi
+  }
+  const vAlvo = new THREE.Vector3()
+  function camera(t) {
+    const p = anda(lim(t / D))
+    const az = -0.08 + 0.15 * p
+    const el = (alto ? 0.3 : 0.22) - 0.05 * p
+    vAlvo.set(0.03 * p, alto ? 1.42 : 1.3, 0.25)
+    pousar(az, el, ajuste(az, el) * (1.05 - 0.05 * p))
+  }
+
+  // ── o pós: bloom; as bordas de cima e de baixo do canvas voltam à grade da vitrine (sem corte reto na emenda) ──
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * pr, AH * pr, { type: THREE.HalfFloatType, samples: 4 })) // MSAA: o composer ignora o antialias do renderer
+  composer.setPixelRatio(pr)
+  composer.setSize(W, AH)
+  composer.addPass(new RenderPass(cena, cam))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, AH), 0.5, 0.42, 0.74))
+  composer.addPass(new OutputPass())
+  const gradeFinal = desenharGrade((v) => `rgb(${v})`)
+  gradeFinal.colorSpace = THREE.NoColorSpace
+  gradeFinal.flipY = true
+  composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, tGrade: { value: gradeFinal }, uBaixo: { value: alto ? 0.08 : 0.05 }, uCima: { value: alto ? 0.07 : 0.03 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tGrade; uniform float uBaixo; uniform float uCima; varying vec2 vUv;
+      void main() {
+        float m = smoothstep(0.0, uBaixo, vUv.y) * smoothstep(0.0, uCima, 1.0 - vUv.y);
+        gl_FragColor = mix(texture2D(tGrade, vUv), texture2D(tDiffuse, vUv), m);
+      }`,
+  }))
+
+  // ── os rótulos: no chão, à frente de cada base, projetados da cena; a caixa tem a largura entre duas placas ──
+  const vRot = new THREE.Vector3()
+  let tamRot = 32, caixa = 200
+  const medir = () => {
+    camera(0)
+    const px = placas.map((pl) => { vRot.set(pl.x, 0, pl.z).project(cam); return (vRot.x * 0.5 + 0.5) * W })
+    caixa = Math.floor(Math.min(...px.slice(1).map((v, i) => v - px[i])) - 22)
+    rots.forEach((r) => { r.style.width = `${caixa}px`; r.style.fontSize = `${tamRot}px` })
+    // a maior palavra de cada rótulo cabe numa linha; as frases quebram (no máximo duas linhas)
+    const sonda = document.createElement('span')
+    sonda.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:600 1px Inter,sans-serif;letter-spacing:.02em;text-transform:uppercase'
+    raiz.appendChild(sonda)
+    const largura = (s, tam) => { sonda.style.fontSize = `${tam}px`; sonda.textContent = s; return sonda.offsetWidth }
+    const palavras = rots.flatMap((r) => r.textContent.split('\n'))
+    while (tamRot > 28 && palavras.some((p) => largura(p, tamRot) > caixa)) tamRot -= 1
+    caixa = Math.max(caixa, ...palavras.map((p) => Math.ceil(largura(p, tamRot)) + 2)) // a palavra nunca vaza da caixa
+    sonda.remove()
+    rots.forEach((r) => { r.style.fontSize = `${tamRot}px`; r.style.width = `${caixa}px` })
+    // a largura do texto de cada rótulo (para afastar os vizinhos que se encostam)
+    rots.forEach((r, i) => { const rg = document.createRange(); rg.selectNodeContents(r); largTxt[i] = rg.getBoundingClientRect().width })
+  }
+  const largTxt = [0, 0, 0, 0, 0], centros = [0, 0, 0, 0, 0], alturas = [0, 0, 0, 0, 0]
+  // os rótulos ficam sob as placas; dois que se encostam se afastam igualmente (no mínimo 22 px entre eles)
+  function arrumarRotulos() {
+    const c = centros.slice(), VAO = 22, M = 18
+    for (let k = 0; k < 6; k++) {
+      for (let i = 0; i < 4; i++) {
+        const sobra = c[i] + largTxt[i] / 2 + VAO - (c[i + 1] - largTxt[i + 1] / 2)
+        if (sobra > 0) { c[i] -= sobra / 2; c[i + 1] += sobra / 2 }
+      }
+      c[0] = Math.max(c[0], M + largTxt[0] / 2); c[4] = Math.min(c[4], W - M - largTxt[4] / 2)
+    }
+    rots.forEach((el, i) => { el.style.transform = `translate(${(c[i] - caixa / 2).toFixed(1)}px, ${alturas[i].toFixed(1)}px)` })
+  }
+  const FRENTE = BASE_D / 2 + 0.36
+  function rotulo(el, pl, cor, brilho, apagado) {
+    vRot.set(Math.sin(pl.g.rotation.y) * FRENTE, 0, Math.cos(pl.g.rotation.y) * FRENTE).add(pl.g.position).project(cam)
+    const px = (vRot.x * 0.5 + 0.5) * W, py = Y0 + (-vRot.y * 0.5 + 0.5) * AH
+    const i = rots.indexOf(el)
+    centros[i] = px; alturas[i] = py
+    el.style.opacity = (0.62 + 0.38 * brilho - 0.25 * apagado).toFixed(3)
+    const c = cor.getStyle().replace('rgb(', '').replace(')', '')
+    el.style.color = `rgb(${cor.clone().lerp(new THREE.Color(1, 1, 1), 0.7).toArray().map((v) => Math.round(v * 255)).join(',')})`
+    el.style.textShadow = `0 0 ${(12 + 20 * brilho).toFixed(0)}px rgba(${c},${(0.3 + 0.45 * brilho).toFixed(2)}), 0 2px 4px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.8)`
+  }
+
+  // ── a cena num instante ──
+  const cor = new THREE.Color()
+  function desenhar(t) {
+    camera(t)
+    placas.forEach((pl, i) => {
+      // a onda: acende de leve, com um clarão que apaga devagar
+      const qW = lim((t - tW[i]) / 0.5), aW = CASA(qW)
+      const fW = t >= tW[i] ? Math.exp(-(t - tW[i]) / 0.3) : 0
+      // o fim: verde (as quatro) ou âmbar (a quinta); a quinta apaga um pouco enquanto as outras ganham o check
+      const tF = i < 4 ? tC[i] : tExc
+      const qF = lim((t - tF) / 0.4), aF = CASA(qF)
+      const fF = t >= tF ? Math.exp(-(t - tF) / 0.35) : 0
+      const fora = i === 4 ? CASA(lim((t - tChecks) / 0.5)) * (1 - aF) : 0
+      cor.copy(GELO).lerp(i < 4 ? VERDE : AMBAR, aF)
+      const vivo = 0.04 * Math.sin(t * 3.1 + i * 1.3) // a cena nunca para: as arestas respiram
+      const pulso = i === 4 ? 0.18 * aF * (0.5 + 0.5 * Math.sin((t - tExc) * 7)) : 0 // a exceção pulsa até o corte
+      const nivel = 0.5 + 0.55 * aW + 0.6 * fW + 0.45 * aF + 0.9 * fF - 0.35 * fora + vivo + pulso
+      pl.matMold.color.copy(cor).multiplyScalar(nivel * 1.25)
+      pl.matBrilho.color.copy(cor)
+      pl.matBrilho.opacity = 0.03 + 0.07 * aW + 0.1 * fW + 0.08 * aF + 0.14 * fF - 0.04 * fora + pulso * 0.2
+      pl.matIco.color.copy(cor).multiplyScalar(0.7 + 0.5 * aW + 0.4 * aF + 0.5 * fF)
+      pl.matIco.opacity = 0.42 + 0.4 * aW + 0.18 * aF - 0.2 * fora
+      pl.matFilete.color.copy(cor).multiplyScalar(0.8 + 0.8 * aW + 0.6 * aF + fF)
+      pl.poca.material.color.set(0x7d8796).lerp(cor, 0.3 + 0.5 * aF)
+      pl.poca.material.opacity = 0.32 + 0.12 * aW + 0.25 * aF + 0.2 * fF
+      if (i === 1) pl.ico.rotation.z = -(0.5 * t + 2.2 * Math.max(0, t - tW[1]) * aW) // a hélice gira (mais rápido acesa)
+      // o selo: entra com pop no instante dele e fica, balançando de leve
+      const qS = (t - (tF + 0.02)) / 0.34
+      pl.sel.visible = qS > 0
+      if (qS > 0) {
+        pl.sel.scale.setScalar(Math.max(0.001, POP(lim(qS))))
+        pl.sel.position.y = PH / 2 - 0.02 + 0.025 * Math.sin((t - tF) * 3.2)
+        pl.sel.rotation.z = 0.25 * (1 - CASA(lim(qS)))
+        pl.matHalo.opacity = 0.25 + 0.55 * fF + (i === 4 ? pulso : 0)
+      }
+      rotulo(rots[i], pl, cor, Math.max(aW * 0.6, aF), fora)
+    })
+    arrumarRotulos()
+    composer.render()
+  }
+
+  // ── a timeline (quem manda no tempo é o app) ──
+  Promise.all([document.fonts.load('600 32px Inter')]).catch(() => null).then(() => document.fonts.ready).then(() => {
+    medir()
+    const tl = gsap.timeline({ paused: true })
+    tl.to({}, { duration: D }, 0)
+    tW.forEach((t0) => motion.som('onda', t0 + 0.04))
+    tC.forEach((t0) => motion.som('check', t0 + 0.04))
+    motion.som('excecao', tExc + 0.02, Math.max(0.3, Math.min(0.8, D - tExc - 0.02)))
+    motion.aCada(desenhar)
+    motion.pronto(tl)
+  })
+</script>
+
+</div>
+<script>
+(function () {
+  var W = 1080, H = 1920, palco = document.getElementById('palco')
+  var caber = function () {
+    var s = Math.min(innerWidth / W, innerHeight / H)
+    palco.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')'
+  }
+  addEventListener('resize', caber); caber()
+  // a cena anda sozinha em loop: a duração + 0,6 s parada no fim
+  var ini = performance.now(), ocupado = false
+  var passo = function (agora) {
+    if (!ocupado && window.__ir) {
+      ocupado = true
+      window.__ir(((agora - ini) / 1000) % (MOTION.duracao + 0.6)).then(function () { ocupado = false })
+    }
+    requestAnimationFrame(passo)
+  }
+  requestAnimationFrame(passo)
+})()
+</script>
+</body></html>

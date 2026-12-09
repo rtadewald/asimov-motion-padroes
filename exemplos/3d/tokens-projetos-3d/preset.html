@@ -1,0 +1,403 @@
+<script type="application/json" id="preset">{"nome": "Tokens dos projetos em 3D", "descricao": "Os tokens da 1ª análise do Understand Anything em três projetos do criador, no visual do Barras do teste (Three.js), no palco da vitrine (o fundo #0b0b0c com a grade de 120 px, sem emenda): três colunas de vidro com as arestas acesas sobre bases de metal, já de pé e vazias no 1º quadro, num chão que reflete; o líquido de luz sobe em sequência rápida, com o valor contando em cima e o rótulo no chão em caixa alta. A 3ª (a maior) sobe por último e, ao chegar, fica coral e acende (na palavra do campo, se for falada); as outras recuam e a câmera, que faz um dolly com órbita lenta desde o começo, puxa para ela até o corte. Um rótulo pequeno no alto diz o que se mede. No vertical a cena ocupa a tela do topo até a janela do ator (0 a 71% da altura), de ponta a ponta; o ator embaixo.", "fundo": "chuva", "duracao": 4.4, "miniatura": 4.2, "a_revisar": true, "sons": {"barra": {"rotulo": "O líquido de uma das duas primeiras chega ao valor", "som": "ui-pop-02", "intensidade": "baixo"}, "sobe": {"rotulo": "A 3ª coluna enche (o valor contando)", "som": "counting-results-01", "intensidade": "baixo"}, "destaque": {"rotulo": "A 3ª chega, fica coral e acende", "som": "correct-ding-02", "intensidade": "baixo"}}, "projeto": "understand-anything"}</script>
+<script type="application/json" id="campos">{"rotulo1": {"tipo": "texto", "rotulo": "1ª coluna", "padrao": "Neo Stitch"}, "rotulo2": {"tipo": "texto", "rotulo": "2ª coluna", "padrao": "Neo-Obsidian"}, "rotulo3": {"tipo": "texto", "rotulo": "3ª coluna (a que acende)", "padrao": "Editor de vídeo"}, "valor1": {"tipo": "texto", "rotulo": "Valor · 1ª", "padrao": "13,5 mi"}, "valor2": {"tipo": "texto", "rotulo": "Valor · 2ª", "padrao": "14,4 mi"}, "valor3": {"tipo": "texto", "rotulo": "Valor · 3ª", "padrao": "24,1 mi"}, "titulo": {"tipo": "texto", "rotulo": "Rótulo pequeno no alto (vazio = sem)", "padrao": "tokens · 1ª análise"}, "palavra": {"tipo": "texto", "rotulo": "Palavra em que a 3ª acende (sem ela na fala, perto da metade)", "padrao": "grande"}}</script>
+<script type="importmap">{"imports": {"three": "/render/motion/three/three.module.min.js", "three/addons/": "/render/motion/three/addons/"}}</script>
+<style>
+  /* o palco da vitrine (o mesmo fundo e a mesma grade, sem emenda entre os planos) e, no canvas de cima, o Barras do
+   * teste: colunas de vidro de arestas acesas sobre bases de metal, o líquido de luz com bloom, o chão que reflete,
+   * os rótulos em caixa alta no chão e o coral do Claude só na coluna em destaque. Medidas em px do palco (1080). */
+  #tp3d { position: absolute; inset: 0; overflow: hidden; background: #0b0b0c; font-family: Inter, sans-serif; }
+  #grade { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+    background-size: 120px 120px; background-position: -1px 40px; }
+  #tp3d canvas { position: absolute; left: 0; display: block; }
+  .rot3d { position: absolute; left: 0; top: 0; text-align: center; font-weight: 500; text-transform: uppercase; letter-spacing: .06em;
+    line-height: 1.12; color: #fff; will-change: transform, opacity; word-break: keep-all; overflow-wrap: normal; }
+  .val3d { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 500; letter-spacing: -.02em; line-height: 1; color: #fff;
+    font-variant-numeric: tabular-nums; will-change: transform, opacity; }
+  #titulo { position: absolute; left: 0; right: 0; top: 0; text-align: center; white-space: nowrap; font-weight: 500; font-size: 30px;
+    text-transform: uppercase; letter-spacing: .16em; color: rgba(255, 255, 255, .62); will-change: transform, opacity; opacity: 0;
+    text-shadow: 0 0 16px rgba(255, 255, 255, .18); }
+</style>
+<div id="tp3d">
+  <div id="grade"></div>
+  <div id="textos"></div>
+  <div id="titulo"></div>
+</div>
+<script type="module">
+  import * as THREE from 'three'
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+  import { Reflector } from 'three/addons/objects/Reflector.js'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+  import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
+
+  const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+  const C = MOTION.campos || {}
+  const txt = (k, p = '') => String(C[k] == null ? p : C[k]).trim()
+  const alto = H > W // o vertical da vitrine (1080×1920, o ator embaixo numa janela); senão, a dividida (1080×960)
+  const raiz = document.getElementById('tp3d'), camada = document.getElementById('textos'), elTit = document.getElementById('titulo')
+  elTit.textContent = txt('titulo')
+
+  // o número de um valor ("24,1 mi", "7.749", "$0,32"): o prefixo, o número e o sufixo, e quantas casas decimais tem;
+  // vírgula é decimal, ponto seguido de 3 dígitos é milhar (como no pt-BR)
+  const ler = (s) => {
+    const m = String(s).match(/^(.*?)(\d[\d.,]*)(.*)$/)
+    if (!m) return null
+    let n = m[2], casas = 0
+    if (n.includes(',')) { casas = n.split(',').pop().length; n = n.replace(/\./g, '').replace(',', '.') }
+    else if (/\.\d{3}(?!\d)/.test(n)) n = n.replace(/\./g, '')
+    else if (n.includes('.')) casas = n.split('.').pop().length
+    return { pre: m[1], v: parseFloat(n), casas, pos: m[3], milhar: /\d\.\d{3}/.test(m[2]) || parseFloat(n) >= 1000 }
+  }
+  const escrever = (p, v) => p.pre + v.toLocaleString('pt-BR', { minimumFractionDigits: p.casas, maximumFractionDigits: p.casas, useGrouping: p.milhar }) + p.pos
+
+  const n = 3, alvo = 2 // a 3ª é a que sobe por último e acende
+  const textos = [1, 2, 3].map((i) => txt('valor' + i))
+  const nums = textos.map(ler)
+  const maior = Math.max(...nums.map((p) => (p ? p.v : 0)), 1e-9)
+
+  // o canvas: no vertical, do topo da tela até a janela do ator (~71%), sem faixa vazia em cima
+  const Y0 = 0
+  const AH = alto ? Math.round(H * 0.71) : H
+
+  // ── o palco ──
+  const pr = MOTION.pr || Math.min(2, window.devicePixelRatio || 1)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(pr)
+  renderer.setSize(W, AH)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  const EXPO = 0.9
+  renderer.toneMappingExposure = EXPO
+  renderer.domElement.style.top = `${Y0}px`
+  raiz.insertBefore(renderer.domElement, raiz.children[1])
+
+  // o fundo do canvas é a grade da vitrine, no mesmo lugar, com a cor pré-compensada do ACES (o OutputPass aplica o
+  // tone mapping no quadro inteiro): na tela sai exatamente #0b0b0c e as linhas de 1 px, sem emenda com o HTML em volta
+  const lin = (s) => s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+  const srgb = (l) => l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055
+  const antesDoAces = (s8) => {
+    const L = lin(s8 / 255), a = 0.0245786, b = 0.000090537, c = 0.983729, d = 0.4329510, e = 0.238081
+    const A = 1 - L * c, B = a - L * d, Cq = -(b + L * e)
+    const v = (-B + Math.sqrt(B * B - 4 * A * Cq)) / (2 * A)
+    return Math.max(0, v * 0.6 / EXPO)
+  }
+  const css = (r, g, b) => `rgb(${[r, g, b].map((x) => Math.round(srgb(antesDoAces(x)) * 255)).join(',')})`
+  const FUNDO = [11, 11, 12], LINHA = [26, 26, 27] // #0b0b0c e a linha (branco a 6% por cima dele)
+  const grade = (cor, colorSpace, flipY) => {
+    const c = document.createElement('canvas'); c.width = Math.round(W * pr); c.height = Math.round(AH * pr)
+    const g = c.getContext('2d')
+    g.fillStyle = cor(...FUNDO); g.fillRect(0, 0, c.width, c.height)
+    g.fillStyle = cor(...LINHA)
+    const lp = Math.max(1, Math.round(pr))
+    for (let y = ((40 - Y0) % 120 + 120) % 120; y < AH; y += 120) g.fillRect(0, Math.round(y * pr), c.width, lp)
+    for (let x = 119; x < W; x += 120) g.fillRect(Math.round(x * pr), 0, lp, c.height)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = colorSpace
+    t.minFilter = t.magFilter = THREE.NearestFilter
+    t.generateMipmaps = false
+    if (flipY != null) t.flipY = flipY
+    return t
+  }
+  const gradeTex = grade(css, THREE.SRGBColorSpace)
+  const cena = new THREE.Scene()
+  cena.background = gradeTex
+  const corFundo = new THREE.Color().setRGB(...FUNDO.map(antesDoAces), THREE.LinearSRGBColorSpace)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  cena.environmentIntensity = 0.35
+
+  const cam = new THREE.PerspectiveCamera(30, W / AH, 0.1, 140)
+
+  const topo = new THREE.SpotLight(0xffffff, 140, 34, 0.6, 0.85, 1.6)
+  topo.position.set(0, 12, 3)
+  topo.target.position.set(0, 0, 0)
+  cena.add(topo, topo.target)
+  const contra = new THREE.DirectionalLight(0x9fc4ff, 0.5)
+  contra.position.set(-4, 5, -6)
+  cena.add(contra)
+  cena.add(new THREE.AmbientLight(0xffffff, 0.08))
+
+  const tex = (f) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256
+    f(c.getContext('2d'))
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }
+  const radial = (stops, rgb = '255,255,255') => tex((g) => {
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    stops.forEach(([p, a]) => gr.addColorStop(p, `rgba(${rgb},${a})`))
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+  })
+  const poca = radial([[0, 0.55], [0.45, 0.16], [1, 0]])
+
+  // ── o chão: um piso escuro que apaga nas bordas (a grade some embaixo das colunas) e, por cima, o reflexo ──
+  const doChao = [] // o que não entra no reflexo (o piso e as poças de luz)
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(15, 11), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false,
+    alphaMap: radial([[0, 1], [0.35, 0.7], [0.75, 0.2], [1, 0]]), opacity: 0.7 }))
+  piso.rotation.x = -Math.PI / 2
+  piso.position.y = 0.001
+  cena.add(piso)
+  doChao.push(piso)
+  const espelho = new Reflector(new THREE.PlaneGeometry(16, 16), {
+    textureWidth: Math.round(W * pr * 0.6), textureHeight: Math.round(AH * pr * 0.6), color: 0xffffff, clipBias: 0.003,
+  })
+  espelho.rotation.x = -Math.PI / 2
+  espelho.position.y = 0.002
+  espelho.material.vertexShader = espelho.material.vertexShader
+    .replace('void main() {', 'varying vec2 vPlano;\nvoid main() {\nvPlano = position.xy;')
+  espelho.material.fragmentShader = espelho.material.fragmentShader
+    .replace('void main() {', 'varying vec2 vPlano;\nvoid main() {')
+    .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
+      'float r = length(vPlano / vec2(5.0, 3.4));\nfloat fy = smoothstep(0.0, uFundo, gl_FragCoord.y);\ngl_FragColor = vec4(base.rgb * 0.45 * (1.0 - smoothstep(0.3, 1.0, r)) * fy, 1.0);')
+    .replace('varying vec2 vPlano;', 'varying vec2 vPlano;\nuniform float uFundo;')
+  espelho.material.uniforms.uFundo = { value: AH * pr * 0.16 } // o reflexo some antes da borda de baixo do canvas
+  espelho.material.transparent = true
+  espelho.material.blending = THREE.AdditiveBlending
+  espelho.material.depthWrite = false
+  { // no reflexo, o fundo é preto (somar nada) e o piso e as poças não entram
+    const orig = espelho.onBeforeRender
+    espelho.onBeforeRender = function (...a) {
+      cena.background = null
+      doChao.forEach((p) => { p.visible = false })
+      orig.apply(this, a)
+      cena.background = gradeTex
+      doChao.forEach((p) => { p.visible = true })
+    }
+  }
+  cena.add(espelho)
+
+  // ── as colunas ──
+  const S = 2.05 // de centro a centro
+  const COL = 1.22 // o vidro (largura e fundo)
+  const ALT = alto ? 5.6 : 3.0 // a altura do vidro
+  const BASE_H = 0.3, BASE_L = COL + 0.36
+  const INS = 0.075, LMAX = ALT - 0.2 // o líquido: recuado do vidro; cheio, para um pouco abaixo da borda
+  const xs = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * S)
+  const CORAL = new THREE.Color(0xf0622f), BRANCO = new THREE.Color(0xc8d6ea), ARESTA = new THREE.Color(0xdfe8f5), ARESTA_C = new THREE.Color(0xffb08a)
+  const alturas = nums.map((p) => Math.max(0.06, ((p ? p.v : 0) / maior) * LMAX))
+
+  const geoLiq = new THREE.BoxGeometry(1, 1, 1)
+  const colunas = xs.map((x, i) => {
+    const g = new THREE.Group()
+    g.position.x = x
+    cena.add(g)
+    // a base de metal (grafite quente) com o filete de luz na frente
+    const base = new THREE.Mesh(new RoundedBoxGeometry(BASE_L, BASE_H, BASE_L, 3, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0x3a3631, metalness: 0.85, roughness: 0.32 }))
+    base.position.y = BASE_H / 2
+    g.add(base)
+    const matFilete = new THREE.MeshBasicMaterial({ color: BRANCO.clone().multiplyScalar(1.2) })
+    const filete = new THREE.Mesh(new THREE.BoxGeometry(COL - 0.2, 0.022, 0.01), matFilete)
+    filete.position.set(0, BASE_H * 0.34, BASE_L / 2 + 0.006)
+    g.add(filete)
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: poca, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, color: 0x7d8796, opacity: 0.5 }))
+    p.rotation.x = -Math.PI / 2
+    p.position.y = 0.004
+    g.add(p)
+    doChao.push(p)
+    // o vidro: faces quase invisíveis e as 12 arestas acesas
+    const vidro = new THREE.Group()
+    vidro.position.y = BASE_H
+    g.add(vidro)
+    const faces = new THREE.Mesh(new THREE.BoxGeometry(COL, ALT - 0.02, COL),
+      new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.04, roughness: 0.05, metalness: 0,
+        side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.5 }))
+    faces.position.y = ALT / 2
+    faces.renderOrder = 2
+    vidro.add(faces)
+    const matAresta = new THREE.MeshBasicMaterial({ color: ARESTA.clone(), transparent: true, opacity: 0.78 })
+    const e = 0.02, h = COL / 2
+    for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(e, ALT, e), matAresta); m.position.set(sx * h, ALT / 2, sz * h); vidro.add(m)
+    }
+    for (const y of [0, ALT]) for (const s of [-1, 1]) {
+      const a = new THREE.Mesh(new THREE.BoxGeometry(COL, e, e), matAresta); a.position.set(0, y, s * h); vidro.add(a)
+      const b = new THREE.Mesh(new THREE.BoxGeometry(e, e, COL), matAresta); b.position.set(s * h, y, 0); vidro.add(b)
+    }
+    // o líquido de luz e a superfície dele (mais acesa: é ela que o bloom pega)
+    const matLiq = new THREE.MeshStandardMaterial({ color: BRANCO.clone().multiplyScalar(0.5), emissive: BRANCO.clone(), emissiveIntensity: 0.35,
+      roughness: 0.3, metalness: 0, transparent: true, opacity: 0.86, depthWrite: false })
+    const liq = new THREE.Mesh(geoLiq, matLiq)
+    liq.renderOrder = 1
+    vidro.add(liq)
+    const matSup = new THREE.MeshBasicMaterial({ color: BRANCO.clone(), transparent: true, opacity: 0.95, depthWrite: false })
+    const sup = new THREE.Mesh(new THREE.BoxGeometry(COL - 2 * INS, 0.035, COL - 2 * INS), matSup)
+    sup.renderOrder = 1
+    vidro.add(sup)
+    // bolhas de luz subindo dentro do líquido (a cena nunca para); posições fixas por coluna, só o tempo as move
+    const bolhas = []
+    const matB = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false })
+    for (let j = 0; j < 9; j++) {
+      const r = (k) => { const v = Math.sin((i + 1) * 91.7 + j * 37.3 + k * 13.1) * 43758.5; return v - Math.floor(v) }
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.018 + 0.016 * r(1), 8, 6), matB)
+      b.userData = { x: (r(2) - 0.5) * (COL - 0.3), z: (r(3) - 0.5) * (COL - 0.3), f: r(4), v: 0.18 + 0.2 * r(5) }
+      b.renderOrder = 1
+      vidro.add(b)
+      bolhas.push(b)
+    }
+    return { g, liq, matLiq, sup, matSup, matAresta, matFilete, bolhas, poca: p }
+  })
+
+  // ── os tempos ──
+  const k = Math.min(1, D / 4.4) // plano curto: a sequência encolhe junto
+  const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+  const VAI = motion.curva(0.45, 0, 0.4, 1) // a câmera puxando: ease-in-out, chegada longa
+  const lim = (x) => Math.max(0, Math.min(1, x))
+  const fracChega = (() => { let x = 0; while (x < 1 && CASA(x) < 0.95) x += 0.002; return x })() // onde a curva "chega"
+  // a 3ª acende na palavra do campo (a fala do plano); sem ela, perto da metade
+  const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+  const pal = norm(txt('palavra'))
+  const achada = pal ? (MOTION.fala || []).find((w) => norm(w.texto) === pal) : null
+  const tL = Math.max(1.5 * k, Math.min(D - 1.3 * k, achada ? achada.ini + 0.05 : 2.1 * k))
+  // as duas primeiras sobem logo, uma atrás da outra; a 3ª arranca logo depois e chega em tL
+  const inicio = [0.06 * k, 0.26 * k, 0], dur = [0.85 * k, 0.85 * k, 0]
+  inicio[2] = Math.max(0.46 * k, tL - 1.45 * k)
+  dur[2] = (tL - inicio[2]) / fracChega
+  const sub = (i, t) => CASA(lim((t - inicio[i]) / dur[i]))
+  const luz = (t) => CASA(lim((t - tL + 0.06) / (0.8 * k))) // no pico do ding ela já está acendendo
+
+  // ── a câmera: dolly com órbita lenta desde o 1º quadro; em tL, puxa para a 3ª (ease-in-out) e segue andando até o corte ──
+  const meiaV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), meiaW = meiaV * (W / AH)
+  const LARG = 2 * S + BASE_L // a largura do grupo (com folga para os rótulos)
+  const ALTG = BASE_H + ALT + 1.6 // do chão ao topo dos valores, e os rótulos no chão
+  const dist0 = Math.max((LARG / 2) / meiaW, (ALTG / 2) / meiaV) * 1.23
+  const ALVO_Y = (BASE_H + ALT) * 0.56
+  const tP0 = tL - 0.2 * k, tP1 = tP0 + 1.35 * k // a puxada
+  const vAlvo = new THREE.Vector3()
+  function camera(t) {
+    const p = lim(t / D)
+    const pu = VAI(lim((t - tP0) / (tP1 - tP0)))
+    const deriva = lim((t - tP1) / Math.max(0.3, D - tP1)) // depois da puxada, segue aproximando devagar
+    const d = dist0 * (1 - 0.035 * CASA(lim(t / Math.max(0.5, tP0)))) * (1 - 0.045 * pu) * (1 - 0.02 * deriva)
+    const az = -0.17 + 0.18 * p + 0.06 * pu, el = 0.15 - 0.02 * p
+    vAlvo.set(xs[alvo] * 0.08 * pu, ALVO_Y - 0.02 * pu, 0)
+    cam.position.set(vAlvo.x + Math.sin(az) * Math.cos(el) * d, vAlvo.y + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d)
+    cam.lookAt(vAlvo)
+    cam.updateMatrixWorld() // os textos projetam com a câmera deste instante
+  }
+  cena.fog = new THREE.Fog(corFundo, dist0 + 3, dist0 + 22)
+
+  // ── o pós: bloom; e as bordas do canvas voltam à grade da vitrine (sem corte reto na emenda com o HTML) ──
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * pr, AH * pr, { type: THREE.HalfFloatType, samples: 4 })) // MSAA: o composer ignora o antialias do renderer
+  composer.setPixelRatio(pr)
+  composer.setSize(W, AH)
+  composer.addPass(new RenderPass(cena, cam))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, AH), 0.6, 0.45, 0.7))
+  composer.addPass(new OutputPass())
+  const gradeFinal = grade((...c) => `rgb(${c})`, THREE.NoColorSpace, true)
+  composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, tGrade: { value: gradeFinal }, uBaixo: { value: alto ? 0.09 : 0.05 }, uCima: { value: alto ? 0.004 : 0.03 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tGrade; uniform float uBaixo; uniform float uCima; varying vec2 vUv;
+      void main() {
+        float m = smoothstep(0.0, uBaixo, vUv.y) * smoothstep(0.0, uCima, 1.0 - vUv.y);
+        gl_FragColor = mix(texture2D(tGrade, vUv), texture2D(tDiffuse, vUv), m);
+      }`,
+  }))
+
+  // ── os textos: o valor em cima de cada coluna, o rótulo no chão à frente da base ──
+  const valores = [], rotulos = []
+  for (let i = 0; i < n; i++) {
+    const v = document.createElement('div'); v.className = 'val3d'; camada.appendChild(v); valores.push(v)
+    const r = document.createElement('div'); r.className = 'rot3d'; r.textContent = txt('rotulo' + (i + 1)); camada.appendChild(r); rotulos.push(r)
+  }
+  const vP = new THREE.Vector3()
+  const tela = (x, y, z) => { vP.set(x, y, z).project(cam); return [(vP.x * 0.5 + 0.5) * W, Y0 + (-vP.y * 0.5 + 0.5) * AH] }
+  const Y_VAL = BASE_H + ALT + 0.2, Z_ROT = BASE_L / 2 + 0.4
+  let largCol = 240
+
+  function desenhar(t) {
+    camera(t)
+    const l = luz(t)
+    const flash = t >= tL ? Math.exp(-(t - tL) / 0.35) : 0 // o clarão de quando acende, que apaga devagar
+    colunas.forEach((col, i) => {
+      const f = sub(i, t)
+      const hL = alturas[i] * f
+      const destaque = i === alvo ? l : 0
+      const recua = i !== alvo ? l : 0
+      // o líquido
+      col.liq.visible = col.sup.visible = hL > 0.004
+      col.liq.scale.set(COL - 2 * INS, Math.max(0.001, hL), COL - 2 * INS)
+      col.liq.position.y = INS * 0.5 + hL / 2
+      col.sup.position.y = INS * 0.5 + hL
+      const cor = BRANCO.clone().lerp(CORAL, destaque)
+      col.matLiq.emissive.copy(cor)
+      col.matLiq.color.copy(cor).multiplyScalar(0.22 + 0.1 * destaque)
+      // brilha mais enquanto sobe, e a do destaque acende; as outras recuam
+      const subindo = Math.sin(Math.PI * lim((t - inicio[i]) / dur[i]))
+      const respira = 0.05 * Math.sin(t * 3.1 + i * 1.7)
+      const fl = i === alvo ? flash : 0
+      col.matLiq.emissiveIntensity = (0.2 + 0.25 * subindo + 0.95 * destaque + 0.5 * fl + respira) * (1 - 0.45 * recua)
+      col.matLiq.opacity = 0.58 + 0.3 * destaque - 0.18 * recua
+      col.matSup.color.copy(cor).multiplyScalar((1.05 + 0.5 * subindo + 1.6 * destaque + 0.8 * fl + 2 * respira) * (1 - 0.5 * recua))
+      col.matAresta.color.copy(ARESTA).lerp(ARESTA_C, destaque * 0.7)
+      col.matAresta.opacity = (0.78 + 0.22 * destaque) * (1 - 0.4 * recua)
+      col.matFilete.color.copy(cor).multiplyScalar((1.1 + 0.8 * destaque) * (1 - 0.5 * recua))
+      col.poca.material.color.set(0x7d8796).lerp(CORAL, 0.45 * destaque)
+      col.poca.material.opacity = 0.5 + 0.15 * destaque - 0.2 * recua
+      // as bolhas sobem dentro do líquido
+      col.bolhas.forEach((b) => {
+        const u = b.userData
+        const y = ((u.f + t * u.v) % 1) * hL
+        b.visible = hL > 0.25
+        b.position.set(u.x, INS * 0.5 + y, u.z)
+        b.scale.setScalar(lim((hL - y) / 0.15))
+      })
+      // o valor: conta junto com o líquido (no 1º quadro, as colunas vazias marcam zero)
+      const vEl = valores[i]
+      vEl.textContent = nums[i] ? escrever(nums[i], nums[i].v * lim(f / 0.95)) : textos[i]
+      const [vx, vy] = tela(xs[i], Y_VAL, 0)
+      const esc = 1 + 0.08 * destaque
+      vEl.style.transformOrigin = '50% 100%'
+      vEl.style.transform = `translate(${(vx - vEl.offsetWidth / 2).toFixed(1)}px, ${(vy - vEl.offsetHeight).toFixed(1)}px) scale(${esc.toFixed(3)})`
+      vEl.style.opacity = ((0.5 + 0.5 * Math.min(1, f * 5)) * (1 - 0.4 * recua)) // o contador já no 1º quadro, em zero.toFixed(3)
+      vEl.style.color = `rgb(255, ${Math.round(255 - 75 * destaque)}, ${Math.round(255 - 112 * destaque)})`
+      vEl.style.textShadow = `0 0 ${(14 + 20 * destaque).toFixed(0)}px rgba(${destaque ? '255,140,100' : '255,255,255'},${(0.28 + 0.35 * destaque).toFixed(2)})`
+      // o rótulo no chão
+      const r = rotulos[i]
+      const [rx, ry] = tela(xs[i], 0, Z_ROT)
+      r.style.width = `${largCol}px`
+      r.style.transform = `translate(${Math.max(12, Math.min(W - 12 - largCol, rx - largCol / 2)).toFixed(1)}px, ${ry.toFixed(1)}px)` // nunca para fora do palco
+      r.style.opacity = ((0.72 + 0.28 * destaque) * (1 - 0.35 * recua)).toFixed(3)
+      r.style.color = `rgb(255, ${Math.round(255 - 60 * destaque)}, ${Math.round(255 - 90 * destaque)})`
+      r.style.textShadow = `0 0 ${(14 + 18 * destaque).toFixed(0)}px rgba(255,255,255,${(0.22 + 0.3 * destaque).toFixed(2)})`
+    })
+    // o rótulo pequeno no alto do canvas: entra logo, devagar, e fica (some de leve quando a câmera puxa)
+    const eT = CASA(lim((t - 0.04) / 0.8))
+    elTit.style.transform = `translateY(${(Y0 + (alto ? H * 0.036 : 26) + 14 * (1 - eT)).toFixed(1)}px)`
+    elTit.style.opacity = ((0.45 + 0.55 * eT) * (1 - 0.5 * VAI(lim((t - tP0) / (tP1 - tP0))))).toFixed(3)
+    composer.render()
+  }
+
+  // ── a timeline (quem manda no tempo é o app) ──
+  Promise.all([document.fonts.load('500 40px Inter')]).catch(() => null).then(() => document.fonts.ready).then(() => {
+    // as medidas pela distância entre as colunas na tela no 1º quadro
+    camera(0)
+    largCol = Math.round(Math.abs(tela(xs[1], 0, Z_ROT)[0] - tela(xs[0], 0, Z_ROT)[0])) - 16
+    // os rótulos: a fonte diminui (igual em todos) até cada um caber em 2 linhas, nunca abaixo de 28 px
+    let tam = 36
+    rotulos.forEach((r) => { r.style.width = `${largCol}px`; r.style.fontSize = `${tam}px` })
+    const sobra = () => rotulos.some((r) => r.scrollHeight > tam * 1.12 * 2 + 2 || r.scrollWidth > largCol + 1)
+    while (sobra() && tam > 28) { tam -= 2; rotulos.forEach((r) => { r.style.fontSize = `${tam}px` }) }
+    // os valores: cabem na coluna (todos com o maior texto)
+    let tv = 64
+    valores.forEach((v, i) => { v.style.fontSize = `${tv}px`; v.textContent = textos[i] })
+    const largo = () => valores.some((v) => v.offsetWidth > largCol + 8)
+    while (largo() && tv > 34) { tv -= 2; valores.forEach((v) => { v.style.fontSize = `${tv}px` }) }
+
+    const tl = gsap.timeline({ paused: true })
+    tl.to({}, { duration: D }, 0)
+    motion.som('barra', inicio[0] + dur[0] * fracChega)
+    motion.som('barra', inicio[1] + dur[1] * fracChega)
+    // a contagem: o pico (o ataque, 1,24 s) na chegada da 3ª; começa no meio da subida dela
+    const iC = Math.max(inicio[2], tL - 1.24)
+    motion.som('sobe', iC, tL - iC + 0.2)
+    motion.som('destaque', tL)
+    motion.aCada(desenhar)
+    motion.pronto(tl)
+  })
+</script>

@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lettering com destaque</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../../../shared/fonts.css">
+<style>
+@font-face { font-family: "SF Pro"; font-weight: 100 900; src: local("SF Pro"), local("SF Pro Display"), local("SF Pro Text"); }
+@font-face { font-family: "SF Pro Rounded"; font-weight: 100 900; src: local("SF Pro Rounded"); }
+@font-face { font-family: "SF Mono"; font-weight: 100 900; src: local("SF Mono"), local("Menlo"); }
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050505}
+#fundo{position:fixed;inset:0;overflow:hidden}
+#palco{position:absolute;top:0;left:0;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;transform-origin:0 0}
+</style>
+<script>
+window.MOTION = {"duracao": 1.2, "largura": 1080, "altura": 1920, "campos": {"texto": "Image to", "destaque": "Code"}, "fala": []}
+// um motion em 3D desenha só na resolução que aparece na janela
+MOTION.pr = Math.max(0.5, Math.min(2, (window.devicePixelRatio || 1) * Math.min(innerWidth / 1080, innerHeight / 1920) || 1))
+</script>
+<script src="../../../shared/gsap.min.js"></script>
+<script src="../../../shared/runtime.js"></script>
+</head><body>
+<div id="fundo"><video src="../../../shared/chuva.mp4" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video></div>
+<div id="palco">
+<script type="application/json" id="preset">{"nome": "Lettering com destaque", "descricao": "Uma frase curta em letras de metal escovado 3D (Three.js), em pé sobre um trilho de metal num chão escuro que reflete, entrando uma palavra por vez; a última, de destaque, numa fonte redonda, acesa em azul-gelo com bloom dentro de uma vitrine de vidro de arestas acesas (o filete do trilho acende junto). Com a fala do plano, cada palavra entra no instante em que é dita (casa por semelhança: 'Slop' com 'slope', '12x' com 'doze', 'R$ 77,90' com 'setenta'); a câmera faz um dolly lento com uma órbita leve do começo ao fim.", "fundo": "chuva", "duracao": 1.2, "a_revisar": true, "sons": {"palavra": {"rotulo": "Cada palavra", "som": "click-small-03", "intensidade": "baixo"}, "destaque": {"rotulo": "A palavra de destaque", "som": "ui-pop-02", "intensidade": "baixo"}}, "projeto": "mvi-0719"}</script>
+<script type="application/json" id="campos">{"texto": {"tipo": "texto", "rotulo": "Texto", "padrao": "Image to"}, "destaque": {"tipo": "texto", "rotulo": "Palavra de destaque", "padrao": "Code"}}</script>
+<script type="importmap">{"imports": {"three": "../../../shared/three/three.module.min.js", "three/addons/": "../../../shared/three/addons/"}}</script>
+<style>
+  /* o lettering em 3D, na linguagem do entrada-saida-3d (Alex Ziskind): fundo preto, letras de metal num chão que reflete,
+   * a palavra de destaque acesa com bloom numa vitrine de vidro, vinheta funda e a câmera sempre andando */
+  #let3d { position: absolute; inset: 0; overflow: hidden; background: #050607; }
+  #let3d canvas { position: absolute; inset: 0; display: block; }
+  #vinheta { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 85% 62% at 50% 48%, transparent 45%, rgba(0, 0, 0, .35) 75%, rgba(0, 0, 0, .8) 100%); }
+  #veu { position: absolute; inset: 0; background: #000; pointer-events: none; }
+  /* a frase do 2D, invisível: só para medir (a quebra em 2 linhas, o tamanho e o lugar de cada palavra) */
+  #frase { position: absolute; left: 0; top: 0; display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap;
+    column-gap: .26em; row-gap: .1em; padding: 0 7%; box-sizing: border-box; visibility: hidden; font-family: "SF Pro", system-ui, sans-serif;
+    font-weight: 500; font-size: 92px; letter-spacing: -.01em; text-align: center; }
+  .palavra { display: inline-block; }
+  .destaque { font-family: "SF Pro Rounded", system-ui, sans-serif; font-weight: 500; font-size: 1.1em; }
+  .base { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+</style>
+<div id="let3d">
+  <div id="frase"></div>
+  <div id="vinheta"></div>
+  <div id="veu"></div>
+</div>
+<script type="module">
+  import * as THREE from 'three'
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+  import { Reflector } from 'three/addons/objects/Reflector.js'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+  const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+  const alto = H > W // tela cheia (9:16); senão, a dividida (1080×960)
+  const raiz = document.getElementById('let3d'), veu = document.getElementById('veu')
+  const frase = document.getElementById('frase')
+  frase.style.width = `${W}px`
+  const palavras = String((MOTION.campos || {}).texto || '').split(/\s+/).filter(Boolean)
+  const destaque = String((MOTION.campos || {}).destaque || '').trim()
+  const els = palavras.map((p) => Object.assign(document.createElement('span'), { className: 'palavra', textContent: p }))
+  if (destaque) els.push(Object.assign(document.createElement('span'), { className: 'palavra destaque', textContent: destaque }))
+  els.forEach((e) => { e.dataset.texto = e.textContent; e.appendChild(Object.assign(document.createElement('i'), { className: 'base' })); frase.appendChild(e) })
+
+  // ---- a fala do plano: em que instante cada palavra do lettering é dita (igual ao 2D) ----
+  const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+  const NUM = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10,
+    onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19,
+    vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100,
+    duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900, mil: 1000 }
+  const numero = (n) => (/^\d+/.test(n) ? n.match(/^\d+/)[0] : n in NUM ? String(NUM[n]) : null)
+  const distancia = (a, b) => {
+    let ant = Array.from({ length: b.length + 1 }, (_, j) => j)
+    for (let i = 1; i <= a.length; i++) {
+      const lin = [i]
+      for (let k = 1; k <= b.length; k++) lin.push(Math.min(ant[k] + 1, lin[k - 1] + 1, ant[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1)))
+      ant = lin
+    }
+    return ant[b.length]
+  }
+  // o que está escrito e o que foi dito: iguais; o mesmo número (o primeiro número escrito começa como o dito: '12x' e
+  // 'doze', 'R$ 77,90' e 'setenta'); um prefixo do outro ('Slop' e 'slope'); ou quase (até 2 letras, em palavras longas)
+  const casa = (escrito, dito) => {
+    const a = norm(escrito)
+    if (!a || !dito) return false
+    if (a === dito) return true
+    const na = (String(escrito).match(/\d+/) || [])[0], nb = numero(dito)
+    if (na && nb) return na.startsWith(nb.replace(/0+$/, '') || '0')
+    if (na) return false
+    const [c, l] = a.length <= dito.length ? [a, dito] : [dito, a]
+    if (c.length >= 3 && l.startsWith(c)) return true
+    return a.length >= 4 && dito.length >= 4 && Math.abs(a.length - dito.length) <= 2 && distancia(a, dito) <= 2
+  }
+  const fala = (MOTION.fala || []).map((w) => ({ n: norm(w.texto), ini: +w.ini })).filter((w) => w.n && isFinite(w.ini))
+  // a melhor sequência na fala: de cada ponto de partida, cada palavra procura a sua logo adiante (até 6 ditas depois);
+  // vence a que casa mais palavras e, empatando, a mais curta
+  function alinhar() {
+    let melhor = null
+    for (let s = 0; s < fala.length; s++) {
+      let cur = s
+      const idx = els.map((e) => {
+        for (let j = cur; j < Math.min(fala.length, cur + 6); j++) if (casa(e.dataset.texto, fala[j].n)) { cur = j + 1; return j }
+        return -1
+      })
+      const ok = idx.filter((j) => j >= 0)
+      if (!ok.length) continue
+      const nota = [ok.length, -(ok[ok.length - 1] - ok[0])]
+      if (!melhor || nota[0] > melhor.nota[0] || (nota[0] === melhor.nota[0] && nota[1] > melhor.nota[1])) melhor = { idx, nota }
+    }
+    if (!melhor) return null
+    // a palavra que não casou: entre as vizinhas que casaram (ou 0,15 s antes/depois delas)
+    const t = melhor.idx.map((j) => (j >= 0 ? Math.min(Math.max(0, fala[j].ini), Math.max(0, D - 0.15)) : null))
+    t.forEach((v, k) => {
+      if (v !== null) return
+      let a = k - 1, b = k + 1
+      while (a >= 0 && t[a] === null) a--
+      while (b < t.length && t[b] === null) b++
+      const ta = a >= 0 ? t[a] : null, tb = b < t.length ? t[b] : null
+      t[k] = ta !== null && tb !== null ? ta + ((tb - ta) * (k - a)) / (b - a) : ta !== null ? ta + 0.15 * (k - a) : Math.max(0, tb - 0.15 * (b - k))
+    })
+    for (let k = 1; k < t.length; k++) t[k] = Math.min(Math.max(t[k], t[k - 1]), Math.max(0, D - 0.1))
+    return t
+  }
+  const comFala = fala.length > 0
+  const tempos = comFala ? alinhar() : null
+  const passo = Math.min(0.22, (D * 0.7) / Math.max(els.length, 1))
+  const tPal = els.map((e, k) => (tempos ? tempos[k] : 0.05 + k * passo))
+
+  // ── o palco ──
+  const S = 0.01 // 1 px do palco = 0,01 unidade da cena (no plano das letras, a câmera mostra a frase no tamanho do 2D)
+  const pr = MOTION.pr || Math.min(2, window.devicePixelRatio || 1)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(pr)
+  renderer.setSize(W, H)
+  renderer.setClearColor(0x050607, 1)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.0
+  raiz.insertBefore(renderer.domElement, raiz.firstChild)
+
+  const cena = new THREE.Scene()
+  cena.background = new THREE.Color(0x050607)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  cena.environmentIntensity = 0.4
+
+  const cam = new THREE.PerspectiveCamera(alto ? 36 : 30, W / H, 0.1, 400)
+  const DIST = (H / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * S // a distância em que 1 px vale 1 px
+
+  // a luz: uma de cima, suave (a poça de luz no chão), um contra-luz frio e um rasante na frente, que risca o metal
+  const topo = new THREE.SpotLight(0xffffff, 260, 60, 0.6, 0.85, 1.4)
+  topo.position.set(0, 16, 6)
+  topo.target.position.set(0, 0, 0)
+  cena.add(topo, topo.target)
+  const contra = new THREE.DirectionalLight(0x9fc4ff, 0.6)
+  contra.position.set(-4, 5, -6)
+  cena.add(contra)
+  const frente = new THREE.DirectionalLight(0xffffff, 0.9)
+  frente.position.set(3, 2, 10)
+  cena.add(frente)
+  cena.add(new THREE.AmbientLight(0xffffff, 0.08))
+
+  // ── o chão: espelho escuro + um véu que apaga o reflexo pela metade + a poça de luz ──
+  const espelho = new Reflector(new THREE.PlaneGeometry(200, 200), {
+    textureWidth: Math.round(W * pr * 0.6), textureHeight: Math.round(H * pr * 0.6), color: 0x6c7076, clipBias: 0.003,
+  })
+  espelho.rotation.x = -Math.PI / 2
+  cena.add(espelho)
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(200, 200),
+    new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.55, metalness: 0.2, transparent: true, opacity: 0.86 }))
+  chao.rotation.x = -Math.PI / 2
+  chao.position.y = 0.002
+  cena.add(chao)
+  const radial = (paradas) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256
+    const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    paradas.forEach(([p, cor]) => gr.addColorStop(p, cor))
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }
+  const poca = radial([[0, 'rgba(255,255,255,0.55)'], [0.45, 'rgba(255,255,255,0.16)'], [1, 'rgba(255,255,255,0)']])
+
+  // o metal escovado: riscos horizontais finos (a cor e a rugosidade do trilho)
+  const escovado = (() => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 64
+    const g = c.getContext('2d')
+    g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, 1024, 64)
+    let s = 7
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647)
+    for (let k = 0; k < 900; k++) {
+      const v = Math.round(110 + rnd() * 70)
+      g.fillStyle = `rgba(${v},${v},${v},${0.25 + rnd() * 0.35})`
+      g.fillRect(rnd() * 1024, rnd() * 64, 60 + rnd() * 400, 1)
+    }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping
+    return t
+  })()
+
+  const GELO = new THREE.Color(0x9cc8ff)
+  const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+
+  // ── as letras: cada palavra é uma chapa de metal recortada (a face escovada na frente e a espessura atrás) ──
+  const R = 2 // a textura em 2× (a câmera aproxima até ~1,1×: segue nítida)
+  const PAD = 34 // px de folga em volta da palavra (o desfoque da entrada cabe)
+  const CAMADAS = 8, FUNDO = 0.17 // a espessura: 8 cópias escurecendo até 0,17 (17 px) atrás
+  function textura(e, desfoque) {
+    const cs = getComputedStyle(e)
+    const fs = parseFloat(cs.fontSize)
+    const w = e.offsetWidth + PAD * 2, h = e.offsetHeight + PAD * 2
+    const c = document.createElement('canvas')
+    c.width = Math.ceil(w * R); c.height = Math.ceil(h * R)
+    const g = c.getContext('2d')
+    g.scale(R, R)
+    g.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`
+    g.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing
+    g.textBaseline = 'alphabetic'
+    const base = e.querySelector('.base').offsetTop - e.offsetTop + PAD // a linha de base, dentro da textura (o offsetTop do marcador é na frase)
+    if (desfoque) g.filter = 'blur(10px)'
+    // o brilho do metal: claro em cima, uma faixa mais escura no meio (o reflexo do horizonte), claro embaixo
+    const gr = g.createLinearGradient(0, base - fs * 0.75, 0, base + fs * 0.05)
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.42, '#e9ecf0'); gr.addColorStop(0.56, '#b7bdc6'); gr.addColorStop(1, '#f2f4f7')
+    g.fillStyle = desfoque ? '#ffffff' : gr
+    g.fillText(e.dataset.texto, PAD, base)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    return { t, w, h, fs }
+  }
+
+  let cenaPronta = null
+  function montarCena() {
+    // as linhas da frase (de baixo para cima) e a base da última: ela fica em pé no trilho
+    const medidas = els.map((e) => ({ e, x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight, base: e.querySelector('.base').offsetTop })) // o marcador da linha de base: medido na frase
+    const baseFim = medidas.length ? Math.max(...medidas.map((m) => m.base)) : 0
+    const fs0 = parseFloat(getComputedStyle(frase).fontSize)
+    const TRILHO_H = 0.14, TRILHO_P = 0.62
+    const BASE_Y = TRILHO_H + fs0 * 0.27 * S // a linha de base da última linha: as descendentes não entram no trilho
+    const mundoY = (py) => BASE_Y + (baseFim - py) * S
+    const mundoX = (px) => (px - W / 2) * S
+
+    const grupo = new THREE.Group()
+    cena.add(grupo)
+    const letras = medidas.map((m, k) => {
+      const ultima = k === els.length - 1 && !!destaque
+      const nit = textura(m.e, false), borr = textura(m.e, true)
+      const geo = new THREE.PlaneGeometry(nit.w * S, nit.h * S)
+      const g = new THREE.Group()
+      g.position.set(mundoX(m.x + m.w / 2), mundoY(m.y + m.h / 2), 0)
+      grupo.add(g)
+      // a espessura: a mesma silhueta repetida para trás, do aço claro da borda ao grafite do fundo
+      const lados = []
+      for (let j = CAMADAS; j >= 1; j--) {
+        const f = j / CAMADAS
+        const cor = ultima ? new THREE.Color(0x3d5c80).lerp(new THREE.Color(0x0d1622), f) : new THREE.Color(0x8b9099).lerp(new THREE.Color(0x1d1f23), f)
+        const mat = new THREE.MeshBasicMaterial({ map: nit.t, color: cor, transparent: true, alphaTest: 0.35, opacity: 0, depthWrite: true })
+        const m3 = new THREE.Mesh(geo, mat)
+        m3.position.z = -FUNDO * f
+        m3.renderOrder = 1
+        g.add(m3)
+        lados.push(mat)
+      }
+      // a face: metal escovado (a de destaque, gelo aceso, que o bloom faz brilhar)
+      const corFace = ultima ? GELO.clone().lerp(new THREE.Color(0xffffff), 0.3).multiplyScalar(1.75) : new THREE.Color(0xffffff).multiplyScalar(0.72)
+      const face = new THREE.MeshBasicMaterial({ map: nit.t, color: corFace, transparent: true, opacity: 0, depthWrite: false })
+      const mf = new THREE.Mesh(geo, face); mf.renderOrder = 2; g.add(mf)
+      // a mesma palavra desfocada, que some enquanto a nítida aparece (o foco da entrada do 2D)
+      const borrado = new THREE.MeshBasicMaterial({ map: borr.t, color: corFace, transparent: true, opacity: 0, depthWrite: false })
+      const mb = new THREE.Mesh(geo, borrado); mb.position.z = 0.002; mb.renderOrder = 3; g.add(mb)
+      return { g, y: g.position.y, y0: nit.fs * 0.5 * S, t: tPal[k], ultima, lados, face, borrado, corFace }
+    })
+
+    // ── o trilho de metal escovado onde a frase fica em pé, com o filete de luz na frente ──
+    const xs = medidas.flatMap((m) => [mundoX(m.x), mundoX(m.x + m.w)])
+    const esq = xs.length ? Math.min(...xs) : -2, dir = xs.length ? Math.max(...xs) : 2
+    const LARG = dir - esq + 0.9
+    const metal = new THREE.MeshStandardMaterial({ color: 0x4a4641, metalness: 0.88, roughness: 0.3, roughnessMap: escovado, map: escovado })
+    escovado.repeat.set(2, 1)
+    const trilho = new THREE.Mesh(new RoundedBoxGeometry(LARG, TRILHO_H, TRILHO_P, 3, 0.03), metal)
+    trilho.position.set((esq + dir) / 2, TRILHO_H / 2, -FUNDO / 2)
+    grupo.add(trilho)
+    const matFilete = new THREE.MeshBasicMaterial({ color: GELO.clone().multiplyScalar(0.5) })
+    const filete = new THREE.Mesh(new THREE.BoxGeometry(LARG - 0.3, 0.018, 0.01), matFilete)
+    filete.position.set((esq + dir) / 2, TRILHO_H * 0.45, -FUNDO / 2 + TRILHO_P / 2 + 0.006)
+    grupo.add(filete)
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(LARG + 6, 6), new THREE.MeshBasicMaterial({ map: poca, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, color: 0x7d8796, opacity: 0.5 }))
+    p.rotation.x = -Math.PI / 2
+    p.position.set((esq + dir) / 2, 0.004, 0.4)
+    grupo.add(p)
+
+    // ── o fundo do palco: colunas de luz finas, longe, no escuro (dão profundidade ao dolly; só na dividida: em pé ficavam fora do quadro ou cortadas na borda) ──
+    // (nunca atrás da frase: só nas laterais, para não riscar as letras)
+    const matColuna = new THREE.MeshBasicMaterial({ color: GELO.clone().lerp(new THREE.Color(0xffffff), 0.5).multiplyScalar(0.3) })
+    const ALTO_COL = 60, livre = Math.max(Math.abs(esq), Math.abs(dir)) * 2.2 + 2
+    if (!alto) for (let k = 0; k < 4; k++) for (const lado of [-1, 1]) {
+      const z = -14 - ((k + (lado > 0 ? 1 : 0)) % 3) * 3
+      const c = new THREE.Mesh(new THREE.BoxGeometry(0.07, ALTO_COL, 0.07), matColuna)
+      c.position.set(lado * (livre + k * 3.2 + (k % 2) * 0.7), ALTO_COL / 2, z)
+      grupo.add(c)
+    }
+
+    // ── a vitrine da palavra de destaque: o vidro limpo (só as 12 arestas acesas aparecem) (já no 1º quadro, apagada) ──
+    let vitrine = null
+    const ld = letras.find((l) => l.ultima)
+    if (ld) {
+      const m = medidas[medidas.length - 1]
+      const fsd = parseFloat(getComputedStyle(m.e).fontSize)
+      const vw = m.w * S + 0.3, vh = mundoY(m.y + fsd * 0.1) - TRILHO_H, vp = TRILHO_P + 0.12 // o topo abaixo das descendentes da linha de cima
+      const v = new THREE.Group()
+      v.position.set(mundoX(m.x + m.w / 2), TRILHO_H, -FUNDO / 2)
+      grupo.add(v)
+      const matAresta = new THREE.MeshBasicMaterial({ color: 0xdfe8f5, transparent: true, opacity: 0.3 })
+      const e = 0.018, hx = vw / 2, hz = vp / 2
+      for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+        const a = new THREE.Mesh(new THREE.BoxGeometry(e, vh, e), matAresta); a.position.set(sx * hx, vh / 2, sz * hz); v.add(a)
+      }
+      for (const y of [0, vh]) for (const s of [-1, 1]) {
+        const a = new THREE.Mesh(new THREE.BoxGeometry(vw, e, e), matAresta); a.position.set(0, y, s * hz); v.add(a)
+        const b = new THREE.Mesh(new THREE.BoxGeometry(e, e, vp), matAresta); b.position.set(s * hx, y, 0); v.add(b)
+      }
+      // a luz que a palavra acesa joga no chão, dentro da vitrine
+      const brilho = new THREE.Mesh(new THREE.PlaneGeometry(vw + 2.4, 2.6), new THREE.MeshBasicMaterial({ map: poca, transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending, color: GELO, opacity: 0 }))
+      brilho.rotation.x = -Math.PI / 2
+      brilho.position.set(0, -TRILHO_H + 0.006, 0.9)
+      v.add(brilho)
+      vitrine = { matAresta, brilho: brilho.material }
+    }
+
+    // ── a câmera: dolly lento com uma órbita leve, do começo ao fim (chega ao corte ainda andando) ──
+    const ys = medidas.flatMap((m) => [mundoY(m.y), mundoY(m.y + m.h)])
+    const meioY = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 : BASE_Y + 0.5
+    const alvo = new THREE.Vector3((esq + dir) / 2 * 0.3, meioY - (alto ? 0.035 : 0.01) * H * S, 0) // na vertical, a frase um pouco acima do meio
+    const anda = motion.curva(0.35, 0, 0.65, 0.85)
+    const dist0 = DIST * 1.07, dist1 = DIST * 0.95 // ~0,93× → ~1,05× o tamanho do 2D
+    const az0 = -0.13, az1 = 0.07, el0 = alto ? 0.15 : 0.12, el1 = alto ? 0.11 : 0.09
+    cena.fog = new THREE.Fog(0x050607, dist0 + 3, dist0 + 34) // o chão some no escuro lá atrás
+    function camera(t) {
+      const q = anda(Math.max(0, Math.min(1, t / D)))
+      const dist = dist0 + (dist1 - dist0) * q, az = az0 + (az1 - az0) * q, el = el0 + (el1 - el0) * q
+      cam.position.set(alvo.x + Math.sin(az) * Math.cos(el) * dist, alvo.y + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist)
+      cam.lookAt(alvo)
+      cam.updateMatrixWorld()
+    }
+    return { letras, camera, vitrine, matFilete }
+  }
+
+  // ── o pós: bloom só no que está aceso (a palavra de destaque, as arestas e o filete) ──
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * pr, H * pr, { type: THREE.HalfFloatType, samples: 4 })) // MSAA: o composer ignora o antialias do renderer
+  composer.setPixelRatio(pr)
+  composer.setSize(W, H)
+  composer.addPass(new RenderPass(cena, cam))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.45, 0.4, 0.8))
+  composer.addPass(new OutputPass())
+
+  // a entrada de cada palavra, como no 2D (medida na referência, 30 fps): sobe ~0,5 em e leva ~0,65 s para assentar, com
+  // uma chegada bem longa; a opacidade chega em ~0,35 s e o desfoque some em ~0,35 s (na de destaque, um pouco mais).
+  // Nenhuma muda de escala. Tudo desenhado a cada instante a partir de t, sem estado entre os quadros.
+  const sobe = motion.curva(0.05, 0.2, 0.15, 1), aparece = motion.curva(0.2, 0.6, 0.35, 1)
+  function desenhar(t) {
+    const { letras, camera, vitrine, matFilete } = cenaPronta
+    camera(t)
+    let acesa = 0
+    letras.forEach((l) => {
+      const p = (d) => Math.max(0, Math.min(1, (t - l.t) / d))
+      const op = aparece(p(Math.min(0.35, D * 0.3)))
+      const foco = aparece(p(Math.min(l.ultima ? 0.45 : 0.35, D * 0.35)))
+      l.g.position.y = l.y - l.y0 * (1 - sobe(p(Math.min(0.7, D * 0.6))))
+      l.g.visible = op > 0.001
+      l.face.opacity = op * foco
+      l.borrado.opacity = op * (1 - foco) * 0.9
+      l.lados.forEach((m) => { m.opacity = op * foco })
+      if (l.ultima) {
+        acesa = op
+        // o clarão de quando acende, que assenta devagar; depois um respiro lento (a cena nunca para)
+        const flash = Math.max(0, 1 - Math.max(0, t - l.t) / 0.5)
+        const resp = 1 + 0.06 * Math.sin((t - l.t) * 5)
+        l.face.color.copy(l.corFace).multiplyScalar((1 + 0.35 * flash * flash) * resp)
+      }
+    })
+    if (vitrine) {
+      vitrine.matAresta.opacity = 0.3 + 0.65 * acesa
+      vitrine.brilho.opacity = 0.55 * acesa
+    }
+    matFilete.color.copy(GELO).multiplyScalar(0.5 + 1.3 * acesa)
+    composer.render()
+  }
+
+  // ── a timeline (quem manda no tempo é o app) ──
+  const fontes = [`500 92px "SF Pro"`, `500 92px "SF Pro Rounded"`].map((f) => document.fonts.load(f).catch(() => null))
+  Promise.all(fontes).then(() => document.fonts.ready).then(() => {
+    // frases longas: a fonte diminui até caber em 2 linhas (como no 2D)
+    let tam = 92
+    while (frase.scrollHeight > tam * 2.6 && tam > 48) frase.style.fontSize = `${(tam -= 4)}px`
+    cenaPronta = montarCena()
+    const tl = gsap.timeline({ paused: true })
+    tl.to({}, { duration: D }, 0)
+    tl.fromTo(veu, { opacity: 0.3 }, { opacity: 0, duration: Math.min(0.5, D * 0.3), ease: CASA }, 0)
+    els.forEach((e, k) => motion.som(k === els.length - 1 && destaque ? 'destaque' : 'palavra', tPal[k]))
+    motion.aCada(desenhar)
+    motion.pronto(tl)
+  })
+</script>
+
+</div>
+<script>
+(function () {
+  var W = 1080, H = 1920, palco = document.getElementById('palco')
+  var caber = function () {
+    var s = Math.min(innerWidth / W, innerHeight / H)
+    palco.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')'
+  }
+  addEventListener('resize', caber); caber()
+  // a cena anda sozinha em loop: a duração + 0,6 s parada no fim
+  var ini = performance.now(), ocupado = false
+  var passo = function (agora) {
+    if (!ocupado && window.__ir) {
+      ocupado = true
+      window.__ir(((agora - ini) / 1000) % (MOTION.duracao + 0.6)).then(function () { ocupado = false })
+    }
+    requestAnimationFrame(passo)
+  }
+  requestAnimationFrame(passo)
+})()
+</script>
+</body></html>

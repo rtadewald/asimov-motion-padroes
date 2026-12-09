@@ -1,0 +1,46 @@
+{
+ "id": "automacao-diaria-3d",
+ "nome": "Automação diária em 3D",
+ "descricao": "A automação que roda todo dia de manhã, em 3D (Three.js), no palco da vitrine (o fundo #0b0b0c com a grade de 120 px, sem emenda) e com o material dos cerebro-*-3d: um relógio de vidro com as arestas acesas no coral do Claude, de pé numa base de metal sobre o chão que reflete, os ponteiros andando de 6:15 até a hora do campo. Atrás dele, no horizonte do chão, o sol nasce devagar (o reflexo dele no chão). Na palavra 'automações' um laço de luz (uma seta circular inclinada) se desenha em volta do relógio pela ponta da seta e passa a girar sozinho até o corte. Na palavra 'dia' (de 'todo dia de manhã') o sol termina de nascer, o ponteiro chega às 7:00 com um pulso (uma onda de luz sai do aro) e o rótulo TODO DIA · 7:00 acende no chão. Já está na tela no 1º quadro; a câmera orbita devagar até o corte. No vertical a cena fica nos ~65% de cima (13% a 68%), o ator embaixo; a legenda vai em 0,87.",
+ "fundo": "chuva",
+ "duracao": 6.0,
+ "campos": {
+  "rotulo": {
+   "tipo": "texto",
+   "rotulo": "Rótulo no chão (vazio: sem rótulo)",
+   "padrao": "TODO DIA · 7:00"
+  },
+  "hora": {
+   "tipo": "texto",
+   "rotulo": "A hora em que os ponteiros chegam (h:mm)",
+   "padrao": "7:00"
+  },
+  "palavra_laco": {
+   "tipo": "texto",
+   "rotulo": "Palavra em que o laço de luz acende",
+   "padrao": "automações"
+  },
+  "palavra_hora": {
+   "tipo": "texto",
+   "rotulo": "Palavra do pulso (o sol nascido, o ponteiro na hora)",
+   "padrao": "dia"
+  }
+ },
+ "sons": {
+  "laco": {
+   "rotulo": "O laço de luz se desenha em volta do relógio",
+   "som": "highlighter-draw-01",
+   "intensidade": "baixo"
+  },
+  "sol": {
+   "rotulo": "O sol termina de nascer (sobe até o pulso)",
+   "som": "riser-03",
+   "intensidade": "baixo"
+  },
+  "hora": {
+   "rotulo": "O ponteiro chega às 7:00 com um pulso e o rótulo acende",
+   "som": "correct-ding-02",
+   "intensidade": "baixo"
+  }
+ }
+}

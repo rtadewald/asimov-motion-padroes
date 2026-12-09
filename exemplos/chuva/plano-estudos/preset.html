@@ -1,0 +1,173 @@
+<script type="application/json" id="preset">{"nome": "Plano de estudos", "descricao": "O plano de estudos como um cronograma em coluna: um título discreto e três etapas em cards de vidro presos a uma linha vertical fina, cada uma com o período em cima (pequeno, caixa alta) e o tema embaixo em Inter fina (campo etapas: 'período | tema', separadas por ';'). Tudo entra em sequência, apagado por igual; no instante em que a fala cita o período da etapa do passo (1, 2 ou 3: 'primeira semana', 'segundo mês'…), ela acende no coral (o ponto, a borda e o período) e as outras esmaecem, mas ficam na tela; a linha se pinta de coral até ela. A câmera mostra o todo e aproxima devagar da etapa acesa (bezier ease-in-out), ainda andando no corte; um brilho lento atravessa o card aceso. No dividido, a faixa de baixo (a legenda, na costura) fica livre; no vertical, o cronograma fica acima da faixa do meio.", "fundo": "chuva", "duracao": 4.3, "a_revisar": true, "sons": {"acende": {"rotulo": "A etapa acende", "som": "ui-pop-01", "intensidade": "baixo"}}, "projeto": "plano-ia"}</script>
+<script type="application/json" id="campos">{"etapas": {"tipo": "texto", "rotulo": "As etapas, em ordem: 'período | tema', separadas por ';'", "padrao": "Semana 1 | Fundamentos; Semanas 2 e 3 | A IA trabalhando por você; Mês 2 | Programação com IA"}, "passo": {"tipo": "texto", "rotulo": "Qual etapa acende (1, 2 ou 3)", "padrao": "1"}, "titulo": {"tipo": "texto", "rotulo": "Título (vazio, sem título)", "padrao": "Plano de estudos"}}</script>
+<style>
+  /* a linguagem dos irmãos na chuva (barras-teste, trilha-formacao): o vidro do design system da Asimov (.glass-card:
+   * fundo branco 5%, borda de 1 px branca 10%, desfoque de 12 px), Inter 400 (a mais fina das locais), o coral do Claude (#d97757 / #f0a77f)
+   * como único acento — o mesmo do niveis-grafico, que este substitui no plano-ia. Medidas em px do palco de 1080. */
+  #camera { position: absolute; inset: 0; will-change: transform; font-family: Inter, "SF Pro", system-ui, sans-serif; }
+  #titulo { position: absolute; white-space: nowrap; font-size: 30px; line-height: 1; font-weight: 400; letter-spacing: .14em;
+    text-transform: uppercase; color: #ffffff80; opacity: 0; will-change: transform, opacity; }
+  #linha, #progresso { position: absolute; width: 2px; margin-left: -1px; transform-origin: 50% 0; will-change: transform; }
+  #linha { background: rgba(255, 255, 255, .16); }
+  #progresso { background: linear-gradient(180deg, rgba(217, 119, 87, .15), #e3935e); }
+  .etapa { position: absolute; opacity: 0; will-change: transform, opacity, filter; }
+  .card { position: absolute; inset: 0; box-sizing: border-box; border-radius: 26px; background-color: #ffffff0d; border: 1px solid #ffffff1a;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); overflow: hidden; }
+  /* a luz do card aceso: o coral entrando pela esquerda, por cima do vidro, e a borda tingida */
+  .luz { position: absolute; inset: -1px; border-radius: inherit; opacity: 0; border: 1px solid rgba(227, 147, 94, .55);
+    background: linear-gradient(90deg, rgba(217, 119, 87, .20) 0%, rgba(217, 119, 87, .07) 45%, rgba(217, 119, 87, 0) 100%); }
+  .brilho { position: absolute; top: 0; bottom: 0; width: 46%; left: 0; opacity: 0;
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .07) 50%, rgba(255, 255, 255, 0) 100%); }
+  .conteudo { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); will-change: opacity; }
+  .periodo { white-space: nowrap; font-size: 30px; line-height: 1; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: #ffffff8c; }
+  .periodo-aceso { position: absolute; left: 0; top: 0; opacity: 0; color: #f0a77f; }
+  .tema { white-space: nowrap; font-weight: 400; letter-spacing: -.025em; line-height: 1.12; color: #ffffffeb; }
+  .no { position: absolute; box-sizing: border-box; border-radius: 50%; background: #1a1c1d; border: 1.5px solid rgba(255, 255, 255, .28); }
+  .no-aceso { position: absolute; inset: -1.5px; border-radius: 50%; opacity: 0; background: #e3935e; border: 1.5px solid #f0a77f;
+    box-shadow: 0 0 0 8px rgba(217, 119, 87, .16), 0 0 26px rgba(217, 119, 87, .45); }
+</style>
+<div id="camera">
+  <div id="titulo"></div>
+  <div id="linha"></div>
+  <div id="progresso"></div>
+  <div id="etapas"></div>
+</div>
+<script>
+  (function () {
+    const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+    const C = MOTION.campos || {}
+    const vertical = H > W
+    const camera = document.getElementById('camera'), titulo = document.getElementById('titulo')
+    const linha = document.getElementById('linha'), prog = document.getElementById('progresso'), caixa = document.getElementById('etapas')
+
+    // ---- as etapas ('período | tema; …') e qual acende ----
+    let etapas = String(C.etapas == null ? '' : C.etapas).split(';').map((s) => s.split('|').map((x) => x.trim())).filter((e) => e[0] || e[1])
+    if (!etapas.length) etapas = [['Semana 1', 'Fundamentos']]
+    etapas = etapas.slice(0, 4)
+    const n = etapas.length
+    const ativo = Math.max(1, Math.min(n, parseInt(C.passo, 10) || 1)) - 1
+    const textoTitulo = String(C.titulo == null ? '' : C.titulo).trim()
+    titulo.textContent = textoTitulo
+
+    // ---- as medidas: dividido (1080×960) — o cronograma em 7–80% da altura, a legenda passa na costura (~90–100%);
+    // vertical (1080×1920) — acima da faixa do meio (45–55%) ----
+    const M = vertical
+      ? { topoTitulo: 238, topo: 318, alto: 150, gap: 30, tema: 50 }
+      : { topoTitulo: 92, topo: 172, alto: 170, gap: 34, tema: 52 }
+    if (!textoTitulo) M.topo -= 40
+    if (n > 3) { M.alto -= 30; M.gap -= 8 } // 4 etapas ainda cabem
+    const railX = 150, ND = 30, x0 = 214, x1 = 958, pad = 44
+    titulo.style.left = `${x0}px`
+    titulo.style.top = `${M.topoTitulo}px`
+
+    const els = etapas.map(([periodo, tema], i) => {
+      const el = document.createElement('div')
+      el.className = 'etapa'
+      const top = M.topo + i * (M.alto + M.gap)
+      Object.assign(el.style, { left: `${x0}px`, top: `${top}px`, width: `${x1 - x0}px`, height: `${M.alto}px` })
+      el.innerHTML = `<div class="card"><div class="luz"></div><div class="brilho"></div></div>
+        <div class="conteudo" style="padding:0 ${pad}px">
+          <div class="periodo" style="position:relative"><span class="p"></span><span class="periodo-aceso"></span></div>
+          <div class="tema" style="font-size:${M.tema}px;margin-top:${vertical ? 12 : 16}px"></div>
+        </div>`
+      el.querySelector('.p').textContent = periodo || ''
+      el.querySelector('.periodo-aceso').textContent = periodo || ''
+      el.querySelector('.tema').textContent = tema || ''
+      caixa.appendChild(el)
+      // o ponto na linha, no meio da altura do card
+      const no = document.createElement('div')
+      no.className = 'no'
+      Object.assign(no.style, { left: `${railX - ND / 2}px`, top: `${top + M.alto / 2 - ND / 2}px`, width: `${ND}px`, height: `${ND}px`, opacity: 0 })
+      no.innerHTML = '<div class="no-aceso"></div>'
+      caixa.appendChild(no)
+      return { el, no, centro: top + M.alto / 2 }
+    })
+
+    // a linha: do alto do primeiro card ao fim do último, sumindo nas pontas
+    const l0 = M.topo - 26, l1 = M.topo + n * M.alto + (n - 1) * M.gap + 26
+    Object.assign(linha.style, { left: `${railX}px`, top: `${l0}px`, height: `${l1 - l0}px` })
+    const fade = (a, b) => `linear-gradient(180deg, transparent 0, #000 ${a}%, #000 ${b}%, transparent 100%)`
+    linha.style.maskImage = linha.style.webkitMaskImage = fade(9, 91)
+    // o coral: do primeiro ponto até o aceso (no passo 1, só um toco acima dele)
+    const p0 = els[0].centro - 70, p1 = els[ativo].centro
+    Object.assign(prog.style, { left: `${railX}px`, top: `${p0}px`, height: `${p1 - p0}px` })
+    prog.style.maskImage = prog.style.webkitMaskImage = 'linear-gradient(180deg, transparent 0, #000 40%)'
+
+    // ---- quando acende: a primeira palavra da fala que diz o período da etapa ('primeira'/'semana' para 'Semana 1',
+    // 'segundo'/'mês' para 'Mês 2'); sem fala, a ~1 s ----
+    const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+    const DITO = { 1: ['um', 'uma', 'primeiro', 'primeira'], 2: ['dois', 'duas', 'segundo', 'segunda'], 3: ['tres', 'terceiro', 'terceira'],
+      4: ['quatro', 'quarto', 'quarta'], 5: ['cinco', 'quinto', 'quinta'], 6: ['seis', 'sexto', 'sexta'] }
+    const fichas = String(etapas[ativo][0] || '').split(/\s+/).map(norm).filter((t) => /^\d+$/.test(t) || t.length >= 3)
+    const casa = (t, d) => (/^\d+$/.test(t) ? d === t || (DITO[t] || []).includes(d) : d === t || (d.length >= 3 && (d.startsWith(t) || t.startsWith(d))))
+    const fala = (MOTION.fala || []).map((w) => ({ n: norm(w.texto), ini: +w.ini })).filter((w) => w.n && isFinite(w.ini))
+    const achada = fala.find((w) => fichas.some((t) => casa(t, w.n)))
+    const tA = Math.max(0.55, Math.min(achada ? achada.ini - 0.12 : Math.min(1.0, D * 0.35), D - 0.8))
+
+    document.fonts.ready.then(montar)
+
+    function montar() {
+      // o tema numa linha só: a fonte encolhe até caber no card
+      els.forEach(({ el }) => {
+        const tema = el.querySelector('.tema')
+        let fs = M.tema
+        while (tema.scrollWidth > x1 - x0 - 2 * pad && fs > 34) tema.style.fontSize = `${(fs -= 2)}px`
+      })
+
+      const tl = gsap.timeline({ paused: true })
+      const chega = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada longa
+      const aparece = motion.curva(0.2, 0.6, 0.35, 1)
+
+      // a entrada: o título, a linha se desenhando de cima para baixo e as etapas em sequência, todas iguais
+      if (textoTitulo) {
+        tl.fromTo(titulo, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: aparece }, 0)
+        tl.fromTo(titulo, { y: 16 }, { y: 0, duration: 0.9, ease: chega }, 0)
+      }
+      tl.fromTo(linha, { scaleY: 0 }, { scaleY: 1, duration: 1.0, ease: chega }, 0.04)
+      els.forEach(({ el, no }, i) => {
+        const t = 0.06 + i * 0.1
+        tl.fromTo(el, { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.55, ease: aparece }, t)
+        tl.fromTo(el, { y: 28 }, { y: 0, duration: 0.9, ease: chega }, t)
+        tl.fromTo(no, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.8, ease: chega }, t + 0.08)
+      })
+
+      // a etapa do passo acende; as outras esmaecem, mas ficam na tela
+      motion.som('acende', tA)
+      const a = els[ativo]
+      tl.to(a.el.querySelector('.luz'), { opacity: 1, duration: 0.6, ease: aparece }, tA)
+      tl.to(a.el.querySelector('.periodo-aceso'), { opacity: 1, duration: 0.5, ease: aparece }, tA)
+      tl.to(a.el.querySelector('.p'), { opacity: 0, duration: 0.5, ease: aparece }, tA)
+      tl.to(a.no.querySelector('.no-aceso'), { opacity: 1, duration: 0.5, ease: aparece }, tA)
+      tl.fromTo(a.no, { scale: 1 }, { scale: 1.18, duration: 0.8, ease: chega }, tA)
+      tl.fromTo(prog, { scaleY: 0 }, { scaleY: 1, duration: 0.9, ease: chega }, Math.max(0, tA - 0.15))
+      els.forEach(({ el, no }, i) => {
+        if (i === ativo) return
+        tl.to(el.querySelector('.conteudo'), { opacity: 0.32, duration: 0.7, ease: aparece }, tA + 0.04)
+        tl.to(el.querySelector('.card'), { opacity: 0.55, duration: 0.7, ease: aparece }, tA + 0.04)
+        tl.to(no, { borderColor: 'rgba(255,255,255,0.12)', duration: 0.7, ease: aparece }, tA + 0.04)
+      })
+
+      // o que nunca para (desenhado a cada instante, sem esticar a timeline): a câmera mostra o todo, aproxima devagar
+      // durante o plano e, quando a etapa acende, vai em direção a ela (ease-in-out, ~1,3 s) e segue andando até o corte;
+      // um brilho lento atravessa o card aceso
+      const deriva = motion.curva(0.4, 0, 0.6, 0.85), vai = motion.curva(0.45, 0, 0.55, 1), anda = motion.curva(0.3, 0, 0.7, 0.8)
+      const yTodo = (l0 + l1) / 2, yAtivo = a.centro
+      const brilho = a.el.querySelector('.brilho'), larg = x1 - x0
+      camera.style.transformOrigin = '0 0'
+      motion.aCada((t) => {
+        const k = Math.max(0, Math.min(1, (t - tA) / 1.3))
+        const p = vai(k)
+        const s = 1 + 0.03 * deriva(Math.max(0, Math.min(1, t / D))) + 0.06 * p + 0.02 * anda(Math.max(0, Math.min(1, (t - tA - 1.3) / 2.5)))
+        // o ponto fixo do zoom desliza do meio do cronograma até perto da etapa acesa
+        const fy = yTodo + (yAtivo - yTodo) * p * 0.5
+        const fx = W / 2
+        camera.style.transform = `translate(${fx * (1 - s)}px, ${fy * (1 - s)}px) scale(${s})`
+        const b = Math.max(0, Math.min(1, (t - tA - 0.3) / 2.4))
+        brilho.style.opacity = b > 0 && b < 1 ? Math.sin(Math.PI * b) : 0
+        brilho.style.transform = `translateX(${(-0.5 + 1.6 * aparece(b)) * larg}px)`
+      })
+      tl.to({}, { duration: 0 }, D)
+      motion.pronto(tl)
+    }
+  })()
+</script>

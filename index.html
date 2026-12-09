@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Padrões de motion · Asimov</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="shared/fonts.css">
+<style>
+  :root { --bg:#050505; --vidro:#ffffff0d; --borda:#ffffff1a; --texto:#ffffffb8; --forte:#fff; --coral:#d97757; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--texto); font-family: Inter, system-ui, sans-serif; }
+  #fundo { position: fixed; inset: 0; z-index: -1; opacity: .55; }
+  #fundo video { width: 100%; height: 100%; object-fit: cover; }
+  main { max-width: 1320px; margin: 0 auto; padding: 72px 32px 120px; }
+  h1 { color: var(--forte); font-weight: 500; font-size: 48px; letter-spacing: -.02em; margin: 0 0 12px; }
+  h1 span { color: var(--coral); }
+  .intro { max-width: 760px; font-size: 17px; line-height: 1.6; margin: 0 0 20px; }
+  .dica { display: inline-block; padding: 10px 14px; border: 1px solid var(--borda); background: var(--vidro); border-radius: 12px;
+    backdrop-filter: blur(12px); font-size: 14px; }
+  code { font-family: "SF Mono", Menlo, monospace; color: var(--forte); font-size: 13px; }
+  nav { display: flex; gap: 10px; margin: 28px 0 0; }
+  nav a { color: var(--forte); text-decoration: none; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--borda); background: var(--vidro); font-size: 14px; }
+  section { margin-top: 72px; }
+  h2 { color: var(--forte); font-weight: 500; font-size: 30px; margin: 0 0 8px; }
+  h2 small { color: var(--texto); font-size: 15px; font-weight: 400; margin-left: 8px; }
+  .sub { max-width: 760px; line-height: 1.6; margin: 0 0 28px; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 20px; }
+  .card { border: 1px solid var(--borda); background: var(--vidro); border-radius: 20px; overflow: hidden; backdrop-filter: blur(12px);
+    display: flex; flex-direction: column; transition: border-color .2s, transform .2s; }
+  .card:hover { border-color: #ffffff40; transform: translateY(-2px); }
+  .card video { width: 100%; aspect-ratio: 9/16; object-fit: cover; display: block; background: #000; }
+  .info { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .nome { color: var(--forte); font-weight: 500; font-size: 16px; }
+  .id { font-family: "SF Mono", Menlo, monospace; font-size: 11px; color: #ffffff70; }
+  .desc { font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .card.aberto .desc { -webkit-line-clamp: unset; }
+  .links { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
+  .links a, .links button { font: inherit; font-size: 12px; color: var(--forte); text-decoration: none; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--borda); background: transparent; cursor: pointer; }
+  .links a.vivo { border-color: #d9775780; color: #f0a585; }
+</style>
+</head><body>
+<div id="fundo"><video src="shared/chuva.mp4" autoplay loop muted playsinline></video></div>
+<main>
+  <h1>Padrões de <span>motion</span></h1>
+  <p class="intro">Exemplos de referência dos motions usados nos Reels e VSLs da Asimov, para outros editores e agentes se basearem.
+    Cada exemplo tem a prévia gravada, a página ao vivo (a cena tocando em loop) e o código original do preset.
+    Os dois padrões principais: as cenas em 3D e o vidro sobre o fundo de chuva.</p>
+  <div class="dica">As prévias tocam em qualquer lugar. As páginas ao vivo usam módulos ES: rode <code>python3 -m http.server</code> nesta pasta e abra <code>http://localhost:8000</code>.</div>
+  <nav id="nav"></nav>
+  <div id="grupos"></div>
+</main>
+<script>
+fetch('catalogo.json').then(r => r.json()).then(montar).catch(() => {
+  document.getElementById('grupos').innerHTML = '<section><p class="sub">Não consegui ler o catálogo: abra esta página por um servidor (<code>python3 -m http.server</code>).</p></section>'
+})
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) }
+function montar(cat) {
+  document.getElementById('nav').innerHTML = cat.map(g => `<a href="#${g.id}">${esc(g.titulo)} · ${g.itens.length}</a>`).join('')
+  document.getElementById('grupos').innerHTML = cat.map(g => `
+    <section id="${g.id}">
+      <h2>${esc(g.titulo)}<small>${g.itens.length} exemplos</small></h2>
+      <p class="sub">${esc(g.descricao)}</p>
+      <div class="grade">${g.itens.map(i => {
+        const base = `exemplos/${g.id}/${i.id}/`
+        return `<div class="card">
+          <video src="${base}preview.mp4" muted loop playsinline preload="metadata"></video>
+          <div class="info">
+            <div class="nome">${esc(i.nome)}</div>
+            <div class="id">${esc(i.id)} · ${i.duracao} s</div>
+            <div class="desc">${esc(i.descricao)}</div>
+            <div class="links">
+              <a class="vivo" href="${base}index.html" target="_blank">Ao vivo</a>
+              <a href="codigo.html?p=${base}preset.html" target="_blank">Código</a>
+              <button onclick="this.closest('.card').classList.toggle('aberto')">Descrição</button>
+            </div>
+          </div></div>`
+      }).join('')}</div>
+    </section>`).join('')
+  // só toca o que está na tela
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { rootMargin: '200px' })
+  document.querySelectorAll('.card video').forEach(v => io.observe(v))
+}
+</script>
+</body></html>

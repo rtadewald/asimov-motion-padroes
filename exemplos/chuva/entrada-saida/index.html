@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrada e saída</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../../../shared/fonts.css">
+<style>
+@font-face { font-family: "SF Pro"; font-weight: 100 900; src: local("SF Pro"), local("SF Pro Display"), local("SF Pro Text"); }
+@font-face { font-family: "SF Pro Rounded"; font-weight: 100 900; src: local("SF Pro Rounded"); }
+@font-face { font-family: "SF Mono"; font-weight: 100 900; src: local("SF Mono"), local("Menlo"); }
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050505}
+#fundo{position:fixed;inset:0;overflow:hidden}
+#palco{position:absolute;top:0;left:0;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;transform-origin:0 0}
+</style>
+<script>
+window.MOTION = {"duracao": 5.2, "largura": 1080, "altura": 1920, "campos": {"rotulo_entrada": "o que ele lê", "rotulo_saida": "o que ele escreve"}, "fala": []}
+// um motion em 3D desenha só na resolução que aparece na janela
+MOTION.pr = Math.max(0.5, Math.min(2, (window.devicePixelRatio || 1) * Math.min(innerWidth / 1080, innerHeight / 1920) || 1))
+</script>
+<script src="../../../shared/gsap.min.js"></script>
+<script src="../../../shared/runtime.js"></script>
+</head><body>
+<div id="fundo"><video src="../../../shared/chuva.mp4" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video></div>
+<div id="palco">
+<script type="application/json" id="preset">{"nome": "Entrada e saída", "descricao": "Dois trilhos de vidro lado a lado que se enchem de blocos de tokens: o da entrada (o que a IA lê) sobe enorme em coral, o da saída (o que ela escreve) fica com uma fileira só; só os dois rótulos de texto; a entrada segue ganhando blocos e a cena se aproxima devagar até o corte.", "fundo": "chuva", "duracao": 5.2, "a_revisar": true, "sons": {"entrada": {"rotulo": "A entrada se enche de blocos", "som": "counting-results-01", "intensidade": "baixo"}, "saida": {"rotulo": "A saída para pequena", "som": "ui-pop-02", "intensidade": "baixo"}}, "projeto": "caveman"}</script>
+<script type="application/json" id="campos">{"rotulo_entrada": {"tipo": "texto", "rotulo": "Rótulo da entrada (a barra enorme)", "padrao": "o que ele lê"}, "rotulo_saida": {"tipo": "texto", "rotulo": "Rótulo da saída (a barra pequena)", "padrao": "o que ele escreve"}}</script>
+<style>
+  /* a linguagem dos outros presets de vidro (tokens-tempo, rapido-barato): o vidro do design system da Asimov (fundo
+   * branco 5%, borda de 1 px branca 10%, desfoque de 12 px da chuva atrás), Inter 400 com rótulos em #ffffffb8 e o coral
+   * do Claude como único acento (na entrada: é onde está o gasto). Os blocos de tokens: 3 por fileira, 72×26 px, com
+   * 10 px entre eles. Medidas em px do palco (1080 de largura). */
+  #cena { position: absolute; inset: 0; will-change: transform; font-family: Inter, "SF Pro", system-ui, sans-serif; }
+  #grupo { position: absolute; left: 50%; width: 760px; height: 760px; margin-left: -380px; transform-origin: 50% 0; }
+  .trilho { position: absolute; top: 0; width: 264px; height: 660px; box-sizing: border-box; border-radius: 24px; background-color: #ffffff0d;
+    border: 1px solid #ffffff1a; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); opacity: 0; will-change: transform, opacity, box-shadow; }
+  #t1 { left: 48px; } #t2 { left: 448px; }
+  .blocos { position: absolute; left: 13px; right: 13px; bottom: 13px; top: 13px; }
+  .bloco { position: absolute; width: 72px; height: 26px; border-radius: 7px; opacity: 0; will-change: transform, opacity; }
+  #t1 .bloco { background: linear-gradient(180deg, #e3935e 0%, #d97757 100%); }
+  #t2 .bloco { background: #ffffffd6; }
+  .rotulo { position: absolute; top: 694px; width: 360px; text-align: center; white-space: nowrap; font-size: 40px; line-height: 50px; font-weight: 400;
+    letter-spacing: -.015em; color: #ffffffb8; opacity: 0; will-change: transform, opacity; }
+  #r1 { left: 0; } #r2 { left: 400px; }
+</style>
+<div id="cena"><div id="grupo">
+  <div class="trilho" id="t1"><div class="blocos" id="b1"></div></div>
+  <div class="trilho" id="t2"><div class="blocos" id="b2"></div></div>
+  <div class="rotulo" id="r1"></div><div class="rotulo" id="r2"></div>
+</div></div>
+<script>
+  (function () {
+    const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+    const c = MOTION.campos
+    const txt = (k, p) => String(c[k] == null || c[k] === '' ? p : c[k])
+    const r1 = document.getElementById('r1'), r2 = document.getElementById('r2')
+    r1.textContent = txt('rotulo_entrada', 'o que ele lê')
+    r2.textContent = txt('rotulo_saida', 'o que ele escreve')
+    const cena = document.getElementById('cena'), grupo = document.getElementById('grupo')
+    const t1 = document.getElementById('t1'), t2 = document.getElementById('t2')
+
+    // os blocos: 3 por fileira, de baixo para cima; cabem 17 fileiras no trilho
+    const COL = 3, FIL = 17, BW = 72, BH = 26, GAP = 10
+    const criar = (alvo, n) => {
+      const el = document.getElementById(alvo), lista = []
+      for (let i = 0; i < n; i++) {
+        const b = document.createElement('div')
+        b.className = 'bloco'
+        b.style.left = `${(i % COL) * (BW + GAP)}px`
+        b.style.bottom = `${Math.floor(i / COL) * (BH + GAP)}px`
+        el.appendChild(b)
+        lista.push(b)
+      }
+      return lista
+    }
+    const blocos1 = criar('b1', COL * FIL), blocos2 = criar('b2', COL * 2)
+    // quantos blocos: a entrada chega a 14 fileiras e segue ganhando até 17 no corte; a saída para numa fileira só
+    const N1 = COL * 14, N1FIM = COL * FIL, N2 = COL
+
+    // na dividida (1080×960) o par ocupa a metade de cima, com a base livre (o meio da tela vertical é da legenda);
+    // na tela cheia, acima da faixa do meio (~45–55% da altura)
+    const alto = H > W
+    const esc = alto ? 0.88 : 1
+    gsap.set(grupo, { top: alto ? H * 0.085 : 62, scale: esc })
+
+    // a palavra dita, se a fala do plano vier (o brilho da entrada no "lê", o da saída no "escreve"); senão, na proporção
+    const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+    const quando = (palavra, padrao) => {
+      const f = (MOTION.fala || []).filter((w) => norm(w.texto) === palavra)
+      return f.length ? Math.max(0.2, Math.min(D - 0.2, f[f.length - 1].ini)) : padrao
+    }
+
+    // um bloco aparece quando a contagem passa por ele: sobe um pouco, cresce e acende (nunca de estalo)
+    const st = { n1: 0, n2: 0, g1: 0, g2: 0 }
+    const pintar = (lista, n) => lista.forEach((b, i) => {
+      const f = Math.max(0, Math.min(1, n - i))
+      const e = 1 - Math.pow(1 - f, 3)
+      b.style.opacity = e.toFixed(3)
+      b.style.transform = `translateY(${((1 - e) * 12).toFixed(2)}px) scale(${(0.8 + 0.2 * e).toFixed(3)})`
+    })
+    const desenhar = () => {
+      pintar(blocos1, st.n1)
+      pintar(blocos2, st.n2)
+      // o brilho coral da entrada cresce com ela (e mais um pouco quando a fala chega no "lê")
+      const g = Math.min(1, st.n1 / N1) * 0.7 + st.g1 * 0.3
+      t1.style.boxShadow = `0 18px ${(30 + 50 * g).toFixed(1)}px rgba(217, 119, 87, ${(0.06 + 0.22 * g).toFixed(3)})`
+      r1.style.color = `rgba(255, 255, 255, ${(0.72 + 0.2 * st.g1).toFixed(3)})`
+      r2.style.color = `rgba(255, 255, 255, ${(0.72 + 0.2 * st.g2).toFixed(3)})`
+    }
+
+    document.fonts.ready.then(() => {
+      // os rótulos longos: a fonte diminui (igual nos dois) até o maior caber na coluna
+      let tam = 40
+      while ([r1, r2].some((r) => r.scrollWidth > r.clientWidth + 1) && tam > 28) {
+        tam -= 2
+        ;[r1, r2].forEach((r) => { r.style.fontSize = `${tam}px` })
+      }
+      montar()
+    })
+
+    function montar() {
+      const k = Math.min(1, D / 3.2) // planos curtos: a sequência encolhe junto
+      const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+      const tl = gsap.timeline({ paused: true })
+
+      // os dois trilhos e os rótulos entram juntos (o da saída um pouco depois), subindo e saindo do desfoque
+      ;[t1, t2].forEach((t, i) => tl.fromTo(t, { opacity: 0, y: 40, filter: 'blur(6px)' },
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8 * k, ease: CASA }, i * 0.1 * k))
+      ;[r1, r2].forEach((r, i) => tl.fromTo(r, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.8 * k, ease: CASA }, 0.08 * k + i * 0.1 * k))
+
+      // a entrada se enche rápido e assenta devagar; a saída enche só uma fileira e para
+      const i1 = 0.25 * k, d1 = 1.9 * k
+      tl.fromTo(st, { n1: 0 }, { n1: N1, duration: d1, ease: CASA }, i1)
+      motion.som('entrada', i1, d1 * 0.75)
+      const i2 = 0.45 * k, d2 = 0.8 * k
+      tl.fromTo(st, { n2: 0 }, { n2: N2, duration: d2, ease: CASA }, i2)
+      motion.som('saida', i2 + d2 * 0.45)
+
+      // e a entrada nunca para: segue ganhando blocos até o corte (a curva termina ainda andando)
+      const fimEnche = i1 + d1
+      if (D > fimEnche + 0.4) tl.fromTo(st, { n1: N1 }, { n1: N1FIM - 1.2, duration: D - fimEnche, ease: motion.curva(0.25, 0.25, 0.6, 0.9), immediateRender: false }, fimEnche)
+
+      // os rótulos acendem quando a fala chega neles: "escreve" (a saída) e depois "lê" (a entrada)
+      const tE = quando('escreve', D * 0.6), tL = quando('le', D * 0.88)
+      tl.fromTo(st, { g2: 0 }, { g2: 1, duration: 0.5, ease: CASA }, Math.max(tE - 0.1, i2 + d2 * 0.5))
+      tl.fromTo(st, { g2: 1 }, { g2: 0, duration: 0.6, ease: CASA, immediateRender: false }, Math.max(tL - 0.15, tE + 0.5))
+      tl.fromTo(st, { g1: 0 }, { g1: 1, duration: 0.6, ease: CASA }, Math.max(tL - 0.15, i1 + d1 * 0.6))
+
+      // a cena se aproxima devagar o plano inteiro, puxando para a entrada, e termina ainda andando
+      gsap.set(cena, { transformOrigin: `${W * 0.36}px ${alto ? H * 0.3 : H * 0.5}px` })
+      tl.fromTo(cena, { scale: 1 }, { scale: 1.07, duration: D, ease: motion.curva(0.2, 0.05, 0.1, 0.45) }, 0)
+      tl.to({}, { duration: 0 }, D)
+      motion.aCada(desenhar)
+      motion.pronto(tl)
+    }
+  })()
+</script>
+
+</div>
+<script>
+(function () {
+  var W = 1080, H = 1920, palco = document.getElementById('palco')
+  var caber = function () {
+    var s = Math.min(innerWidth / W, innerHeight / H)
+    palco.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')'
+  }
+  addEventListener('resize', caber); caber()
+  // a cena anda sozinha em loop: a duração + 0,6 s parada no fim
+  var ini = performance.now(), ocupado = false
+  var passo = function (agora) {
+    if (!ocupado && window.__ir) {
+      ocupado = true
+      window.__ir(((agora - ini) / 1000) % (MOTION.duracao + 0.6)).then(function () { ocupado = false })
+    }
+    requestAnimationFrame(passo)
+  }
+  requestAnimationFrame(passo)
+})()
+</script>
+</body></html>

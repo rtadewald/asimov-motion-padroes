@@ -1,0 +1,46 @@
+{
+ "id": "rapido-barato",
+ "nome": "Rápido e barato",
+ "descricao": "Prova em dois cards de vidro lado a lado, quase sem texto: um medidor semicircular cujo ponteiro sobe para a zona rápida enquanto a latência cai, e uma barra de custo que encolhe enquanto o valor desce e ganha um chip verde ✓ (com leve atraso); a cena se aproxima devagar até o corte.",
+ "fundo": "chuva",
+ "duracao": 2.5,
+ "campos": {
+  "antes_tempo": {
+   "tipo": "texto",
+   "rotulo": "Latência antes",
+   "padrao": "4,2 s"
+  },
+  "depois_tempo": {
+   "tipo": "texto",
+   "rotulo": "Latência depois",
+   "padrao": "1,1 s"
+  },
+  "antes_custo": {
+   "tipo": "texto",
+   "rotulo": "Custo antes",
+   "padrao": "$ 1,20"
+  },
+  "depois_custo": {
+   "tipo": "texto",
+   "rotulo": "Custo depois",
+   "padrao": "$ 0,30"
+  },
+  "rotulo_tempo": {
+   "tipo": "texto",
+   "rotulo": "Rótulo do medidor",
+   "padrao": "latência"
+  },
+  "rotulo_custo": {
+   "tipo": "texto",
+   "rotulo": "Rótulo do custo",
+   "padrao": "custo"
+  }
+ },
+ "sons": {
+  "confirmacao": {
+   "rotulo": "O chip ✓ aparece",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "id": "subida-etapas",
+ "nome": "Subida em etapas",
+ "descricao": "Em 3D (Three.js), na linha do entrada-saida-3d: uma escada de blocos de vidro com as arestas acesas, um bloco por etapa (campo etapas, separadas por vírgula), subindo da esquerda para a direita sobre uma base de metal com filete coral, num chão escuro que reflete. Um ponto coral luminoso sai do zero (no pé da escada) e sobe degrau a degrau deixando um rastro coral aceso (bezier ease-in-out em cada degrau); quando chega, o piso do degrau acende em coral, as arestas do bloco clareiam e o rótulo (Inter, caixa alta, preso à cena acima do degrau) acende, com um pop leve. A câmera começa perto do pé da escada e sobe junto, com dolly e órbita lenta, até mostrar a escada inteira, ainda andando no corte.",
+ "fundo": "chuva",
+ "duracao": 6.6,
+ "campos": {
+  "etapas": {
+   "tipo": "texto",
+   "rotulo": "Etapas, do zero ao topo (separadas por vírgula)",
+   "padrao": "Bases dos LLMs, Prompts, Skills, MCPs, Agentes, Apps com IA"
+  }
+ },
+ "sons": {
+  "degrau": {
+   "rotulo": "Cada degrau",
+   "som": "ui-pop-03",
+   "intensidade": "baixo"
+  }
+ }
+}

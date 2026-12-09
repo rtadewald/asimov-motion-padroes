@@ -1,0 +1,66 @@
+{
+ "id": "tokens-projetos-3d",
+ "nome": "Tokens dos projetos em 3D",
+ "descricao": "Os tokens da 1ª análise do Understand Anything em três projetos do criador, no visual do Barras do teste (Three.js), no palco da vitrine (o fundo #0b0b0c com a grade de 120 px, sem emenda): três colunas de vidro com as arestas acesas sobre bases de metal, já de pé e vazias no 1º quadro, num chão que reflete; o líquido de luz sobe em sequência rápida, com o valor contando em cima e o rótulo no chão em caixa alta. A 3ª (a maior) sobe por último e, ao chegar, fica coral e acende (na palavra do campo, se for falada); as outras recuam e a câmera, que faz um dolly com órbita lenta desde o começo, puxa para ela até o corte. Um rótulo pequeno no alto diz o que se mede. No vertical a cena ocupa a tela do topo até a janela do ator (0 a 71% da altura), de ponta a ponta; o ator embaixo.",
+ "fundo": "chuva",
+ "duracao": 4.4,
+ "campos": {
+  "rotulo1": {
+   "tipo": "texto",
+   "rotulo": "1ª coluna",
+   "padrao": "Neo Stitch"
+  },
+  "rotulo2": {
+   "tipo": "texto",
+   "rotulo": "2ª coluna",
+   "padrao": "Neo-Obsidian"
+  },
+  "rotulo3": {
+   "tipo": "texto",
+   "rotulo": "3ª coluna (a que acende)",
+   "padrao": "Editor de vídeo"
+  },
+  "valor1": {
+   "tipo": "texto",
+   "rotulo": "Valor · 1ª",
+   "padrao": "13,5 mi"
+  },
+  "valor2": {
+   "tipo": "texto",
+   "rotulo": "Valor · 2ª",
+   "padrao": "14,4 mi"
+  },
+  "valor3": {
+   "tipo": "texto",
+   "rotulo": "Valor · 3ª",
+   "padrao": "24,1 mi"
+  },
+  "titulo": {
+   "tipo": "texto",
+   "rotulo": "Rótulo pequeno no alto (vazio = sem)",
+   "padrao": "tokens · 1ª análise"
+  },
+  "palavra": {
+   "tipo": "texto",
+   "rotulo": "Palavra em que a 3ª acende (sem ela na fala, perto da metade)",
+   "padrao": "grande"
+  }
+ },
+ "sons": {
+  "barra": {
+   "rotulo": "O líquido de uma das duas primeiras chega ao valor",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  },
+  "sobe": {
+   "rotulo": "A 3ª coluna enche (o valor contando)",
+   "som": "counting-results-01",
+   "intensidade": "baixo"
+  },
+  "destaque": {
+   "rotulo": "A 3ª chega, fica coral e acende",
+   "som": "correct-ding-02",
+   "intensidade": "baixo"
+  }
+ }
+}

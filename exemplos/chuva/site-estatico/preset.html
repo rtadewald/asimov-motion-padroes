@@ -1,0 +1,155 @@
+<script type="application/json" id="preset">{"nome": "Site estático", "descricao": "O servidor ligado por um fio a um navegador vazio, carregando. Na fala, a página pronta entra inteira no navegador com um pop ('sites'), o fio é cortado ('comunicação') e o servidor é riscado e apaga ('servidor'); a cena se aproxima devagar até o corte.", "fundo": "chuva", "duracao": 4.4, "a_revisar": true, "sons": {"pulso": {"rotulo": "A luz chega pelo fio", "som": "click-small-03", "intensidade": "baixo"}, "pagina": {"rotulo": "A página pronta entra", "som": "ui-pop-02", "intensidade": "baixo"}, "corte": {"rotulo": "O fio é cortado", "som": "scissors-cutting-01", "intensidade": "baixo"}, "risco": {"rotulo": "O servidor é riscado", "som": "highlighter-draw-01", "intensidade": "baixo"}}, "projeto": "wordpress-em-2026"}</script>
+<script type="application/json" id="campos">{"servidor": {"tipo": "texto", "rotulo": "Rótulo do servidor", "padrao": "Servidor PHP"}, "pagina": {"tipo": "texto", "rotulo": "Rótulo da página", "padrao": "HTML pronto"}}</script>
+<style>
+  /* a composição da REF-09·p22: um card de cantos bem redondos com ícone e rótulo, ligado por um fio fino. O vidro é o do
+     design system (branco 5%, borda branca 10%, desfoque de 12 px); a página, branca, é o que acende. Acento único: o
+     vermelho do risco. As posições vêm do formato (no script). */
+  #cena { position: absolute; inset: 0; will-change: transform; font-family: Inter, "SF Pro", system-ui, sans-serif; }
+  .vidro { position: absolute; box-sizing: border-box; background-color: #ffffff0d; border: 1px solid #ffffff1a;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  #servidor { width: 270px; height: 270px; border-radius: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; will-change: opacity; }
+  #servidor svg { width: 92px; height: 92px; color: #ffffffd9; }
+  #servidor span { font-size: 32px; font-weight: 400; letter-spacing: -.01em; color: #ffffffe0; white-space: nowrap; }
+  #tracos { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #vazio { border-radius: 32px; overflow: hidden; }
+  #vazio .barra { height: 72px; border-bottom: 1px solid #ffffff14; display: flex; align-items: center; gap: 12px; padding: 0 26px; }
+  #vazio .bola { width: 15px; height: 15px; border-radius: 50%; background: #ffffff2e; }
+  #giro { position: absolute; left: 50%; top: calc(50% + 36px); width: 76px; height: 76px; margin: -38px 0 0 -38px; }
+  #pagina { position: absolute; box-sizing: border-box; border-radius: 32px; overflow: hidden; background: #fff; opacity: 0; display: flex; flex-direction: column;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, .55), 0 0 90px rgba(255, 255, 255, .13); will-change: transform, opacity; }
+  #pagina .barra { flex: none; height: 72px; background: #f1f1f3; border-bottom: 1px solid #e3e3e6; display: flex; align-items: center; gap: 12px; padding: 0 26px; }
+  #pagina .bola { width: 15px; height: 15px; border-radius: 50%; }
+  #pagina .url { flex: 1; height: 36px; margin-left: 16px; border-radius: 18px; background: #e3e3e7; }
+  #menu { flex: none; display: flex; align-items: center; gap: 18px; padding: 26px 34px; }
+  #menu i { display: block; height: 12px; width: 62px; border-radius: 6px; background: #d4d4d8; }
+  #menu b { display: block; width: 34px; height: 34px; margin-right: auto; border-radius: 10px; background: #18181b; }
+  #foto { flex: 1; min-height: 0; margin: 0 34px; border-radius: 20px; background: url("/render/fundos/aura/landscape-1280.webp") center / cover; }
+  #titulo { flex: none; padding: 30px 34px 34px; }
+  #titulo i { display: block; height: 24px; border-radius: 12px; background: #18181b; }
+  #titulo i + i { margin-top: 14px; }
+  #titulo u { display: block; width: 188px; height: 56px; margin-top: 26px; border-radius: 28px; background: #18181b; }
+  #rotulo { position: absolute; left: 0; text-align: center; font-size: 40px; font-weight: 400; letter-spacing: -.015em; color: #f6f6f6; opacity: 0; white-space: nowrap; will-change: transform, opacity; }
+</style>
+<div id="cena">
+  <div id="servidor" class="vidro">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="7" rx="2" /><rect x="3" y="13.5" width="18" height="7" rx="2" /><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6" /></svg>
+    <span id="nome-servidor"></span>
+  </div>
+  <div id="vazio" class="vidro">
+    <div class="barra"><div class="bola"></div><div class="bola"></div><div class="bola"></div></div>
+    <svg id="giro" viewBox="0 0 76 76" fill="none"><circle cx="38" cy="38" r="32" stroke="#ffffff1f" stroke-width="5" /><path d="M38 6a32 32 0 0 1 32 32" stroke="#ffffffb8" stroke-width="5" stroke-linecap="round" /></svg>
+  </div>
+  <div id="pagina">
+    <div class="barra"><div class="bola" style="background:#ff5f57"></div><div class="bola" style="background:#febc2e"></div><div class="bola" style="background:#28c840"></div><div class="url"></div></div>
+    <div id="menu"><b></b><i></i><i></i><i></i></div>
+    <div id="foto"></div>
+    <div id="titulo"><i style="width:82%"></i><i style="width:56%"></i><u></u></div>
+  </div>
+  <div id="rotulo"></div>
+  <svg id="tracos" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="luz" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="7" /></filter></defs>
+    <line id="fio-a" stroke="#ffffff8c" stroke-width="3" stroke-linecap="round" />
+    <line id="fio-b" stroke="#ffffff8c" stroke-width="3" stroke-linecap="round" />
+    <g id="pulso" opacity="0"><circle r="11" fill="#fff" filter="url(#luz)" /><circle r="6" fill="#fff" /></g>
+    <line id="risco" stroke="#ff4d4a" stroke-width="11" stroke-linecap="round" />
+  </svg>
+</div>
+<script>
+  (function () {
+    const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+    const $ = (id) => document.getElementById(id)
+    $('nome-servidor').textContent = String(MOTION.campos.servidor || '')
+    $('rotulo').textContent = String(MOTION.campos.pagina || '')
+
+    // ---- a composição: lado a lado na tela dividida (a faixa de baixo fica para a legenda); um sobre o outro na tela cheia ----
+    const alto = H > W
+    const S = 270 // o card do servidor
+    const nav = alto ? { w: 840, h: 1000 } : { w: 546, h: 610 }
+    const rot = 62 // o rótulo embaixo da janela
+    let sx, sy, fio
+    if (alto) {
+      const vao = 120, topo = (H - (S + vao + nav.h + rot)) / 2
+      sx = (W - S) / 2; sy = topo
+      nav.x = (W - nav.w) / 2; nav.y = topo + S + vao
+      fio = { x1: W / 2, y1: sy + S, x2: W / 2, y2: nav.y }
+    } else {
+      const vao = 136, esq = (W - (S + vao + nav.w)) / 2
+      nav.x = esq + S + vao; nav.y = 104
+      sx = esq; sy = nav.y + (nav.h - S) / 2
+      fio = { x1: sx + S, y1: sy + S / 2, x2: nav.x, y2: sy + S / 2 }
+    }
+    const pos = (el, x, y, w, h) => Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` })
+    pos($('servidor'), sx, sy, S, S)
+    pos($('vazio'), nav.x, nav.y, nav.w, nav.h)
+    pos($('pagina'), nav.x, nav.y, nav.w, nav.h)
+    Object.assign($('rotulo').style, { left: `${nav.x}px`, top: `${nav.y + nav.h + 18}px`, width: `${nav.w}px` })
+    const meio = { x: (fio.x1 + fio.x2) / 2, y: (fio.y1 + fio.y2) / 2 }
+    const linha = (el, a) => Object.entries(a).forEach(([k, v]) => el.setAttribute(k, v))
+    linha($('fio-a'), { x1: fio.x1, y1: fio.y1, x2: meio.x, y2: meio.y })
+    linha($('fio-b'), { x1: meio.x, y1: meio.y, x2: fio.x2, y2: fio.y2 })
+    // o risco, de canto a canto do card
+    const folga = 26, r0 = { x: sx + folga, y: sy + S - folga }, r1 = { x: sx + S - folga, y: sy + folga }
+    linha($('risco'), { x1: r0.x, y1: r0.y, x2: r0.x, y2: r0.y, opacity: 0 })
+    // a cena aproxima da janela
+    const cena = $('cena')
+    cena.style.transformOrigin = `${nav.x + nav.w / 2}px ${nav.y + nav.h / 2}px`
+
+    // ---- a fala: quando entra a página, quando o fio é cortado e quando o servidor é riscado (sem fala: a proporção do plano) ----
+    const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+    const fala = (MOTION.fala || []).map((w) => ({ n: norm(w.texto), ini: +w.ini })).filter((w) => w.n && isFinite(w.ini))
+    const dita = (...nomes) => { // a última vez que foi dita (depois de uma retomada, vale a que ficou)
+      const a = fala.filter((w) => nomes.includes(w.n))
+      return a.length ? a[a.length - 1].ini : null
+    }
+    const T1 = Math.max(0.15, dita('sites', 'site') ?? dita('estaticos', 'estatico') ?? D * 0.345)
+    const T2 = Math.max(T1 + 0.3, dita('comunicacao') ?? D * 0.665)
+    const T3 = Math.max(T2 + 0.25, dita('servidor') ?? D * 0.875)
+    const ate = (t, dur) => Math.max(0.05, Math.min(dur, D - t)) // nenhum movimento passa do plano (o runtime encolheria tudo)
+
+    const chegada = motion.curva(0.25, 0.1, 0.1, 1)
+    const tl = gsap.timeline({ paused: true })
+
+    // a cena nunca para: aproxima devagar do começo ao corte, ainda andando no fim
+    tl.fromTo(cena, { scale: 1 }, { scale: 1.06, duration: D, ease: motion.curva(0.3, 0.1, 0.7, 0.85) }, 0)
+
+    // antes da página: a luz corre pelo fio, do servidor ao navegador, e o navegador carrega
+    // (a última chega ~0,3 s antes do pop: os dois sons não encavalam)
+    const pulso = $('pulso'), fimPulsos = T1 - 0.3
+    const pulsos = fimPulsos < 0.35 ? 0 : Math.max(1, Math.floor(fimPulsos / 0.6))
+    for (let k = 0; k < pulsos; k++) {
+      const chega = 0.05 + ((fimPulsos - 0.05) * (k + 1)) / pulsos, dur = Math.min(0.52, ((fimPulsos - 0.05) / pulsos) - 0.06), sai = chega - dur
+      tl.fromTo(pulso, { attr: { transform: `translate(${fio.x1} ${fio.y1})` } }, { attr: { transform: `translate(${fio.x2} ${fio.y2})` }, duration: dur, ease: motion.curva(0.35, 0, 0.3, 1), immediateRender: false }, sai)
+      tl.fromTo(pulso, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: 'power1.out', immediateRender: false }, sai)
+      tl.to(pulso, { opacity: 0, duration: 0.08, ease: 'power1.in' }, chega - 0.04)
+      motion.som('pulso', chega)
+    }
+    const giro = $('giro')
+    motion.aCada((t) => { giro.style.transform = `rotate(${t * 330}deg)` })
+
+    // 'sites estáticos': a janela branca, inteira e pronta, entra por cima da vazia com um pop
+    tl.fromTo($('pagina'), { opacity: 0 }, { opacity: 1, duration: 0.09, ease: 'power1.out', immediateRender: false }, T1)
+    tl.fromTo($('pagina'), { scale: 0.9, y: 18 }, { scale: 1, y: 0, duration: ate(T1, 0.9), ease: chegada }, T1)
+    tl.set(giro, { opacity: 0 }, T1)
+    tl.set($('vazio'), { opacity: 0 }, T1 + 0.09)
+    tl.fromTo($('rotulo'), { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power1.out', immediateRender: false }, T1 + 0.04)
+    tl.fromTo($('rotulo'), { y: 16 }, { y: 0, duration: ate(T1, 0.9), ease: chegada }, T1 + 0.04)
+    motion.som('pagina', T1)
+
+    // 'sem comunicação': o fio é cortado no meio e cada ponta recolhe para o seu lado
+    const recolhe = ate(T2, 0.55)
+    tl.to($('fio-a'), { attr: { x2: fio.x1, y2: fio.y1 }, duration: recolhe, ease: chegada }, T2)
+    tl.to($('fio-b'), { attr: { x1: fio.x2, y1: fio.y2 }, duration: recolhe, ease: chegada }, T2)
+    tl.to([$('fio-a'), $('fio-b')], { opacity: 0, duration: 0.12, ease: 'power1.in' }, T2 + recolhe * 0.6)
+    motion.som('corte', T2)
+
+    // 'servidor': o risco atravessa o card de canto a canto e o servidor apaga
+    const traco = ate(T3, 0.42)
+    tl.set($('risco'), { opacity: 1 }, T3)
+    tl.to($('risco'), { attr: { x2: r1.x, y2: r1.y }, duration: traco, ease: motion.curva(0.3, 0.1, 0.2, 1) }, T3)
+    tl.to($('servidor'), { opacity: 0.32, duration: ate(T3, 0.5), ease: chegada }, T3 + 0.04)
+    motion.som('risco', T3, traco + 0.05)
+
+    tl.to({}, { duration: 0 }, D)
+    motion.pronto(tl)
+  })()
+</script>

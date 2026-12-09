@@ -1,0 +1,31 @@
+{
+ "id": "plano-estudos",
+ "nome": "Plano de estudos",
+ "descricao": "O plano de estudos como um cronograma em coluna: um título discreto e três etapas em cards de vidro presos a uma linha vertical fina, cada uma com o período em cima (pequeno, caixa alta) e o tema embaixo em Inter fina (campo etapas: 'período | tema', separadas por ';'). Tudo entra em sequência, apagado por igual; no instante em que a fala cita o período da etapa do passo (1, 2 ou 3: 'primeira semana', 'segundo mês'…), ela acende no coral (o ponto, a borda e o período) e as outras esmaecem, mas ficam na tela; a linha se pinta de coral até ela. A câmera mostra o todo e aproxima devagar da etapa acesa (bezier ease-in-out), ainda andando no corte; um brilho lento atravessa o card aceso. No dividido, a faixa de baixo (a legenda, na costura) fica livre; no vertical, o cronograma fica acima da faixa do meio.",
+ "fundo": "chuva",
+ "duracao": 4.3,
+ "campos": {
+  "etapas": {
+   "tipo": "texto",
+   "rotulo": "As etapas, em ordem: 'período | tema', separadas por ';'",
+   "padrao": "Semana 1 | Fundamentos; Semanas 2 e 3 | A IA trabalhando por você; Mês 2 | Programação com IA"
+  },
+  "passo": {
+   "tipo": "texto",
+   "rotulo": "Qual etapa acende (1, 2 ou 3)",
+   "padrao": "1"
+  },
+  "titulo": {
+   "tipo": "texto",
+   "rotulo": "Título (vazio, sem título)",
+   "padrao": "Plano de estudos"
+  }
+ },
+ "sons": {
+  "acende": {
+   "rotulo": "A etapa acende",
+   "som": "ui-pop-01",
+   "intensidade": "baixo"
+  }
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "id": "lettering",
+ "nome": "Lettering com destaque",
+ "descricao": "Uma frase curta em letras de metal escovado 3D (Three.js), em pé sobre um trilho de metal num chão escuro que reflete, entrando uma palavra por vez; a última, de destaque, numa fonte redonda, acesa em azul-gelo com bloom dentro de uma vitrine de vidro de arestas acesas (o filete do trilho acende junto). Com a fala do plano, cada palavra entra no instante em que é dita (casa por semelhança: 'Slop' com 'slope', '12x' com 'doze', 'R$ 77,90' com 'setenta'); a câmera faz um dolly lento com uma órbita leve do começo ao fim.",
+ "fundo": "chuva",
+ "duracao": 1.2,
+ "campos": {
+  "texto": {
+   "tipo": "texto",
+   "rotulo": "Texto",
+   "padrao": "Image to"
+  },
+  "destaque": {
+   "tipo": "texto",
+   "rotulo": "Palavra de destaque",
+   "padrao": "Code"
+  }
+ },
+ "sons": {
+  "palavra": {
+   "rotulo": "Cada palavra",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  },
+  "destaque": {
+   "rotulo": "A palavra de destaque",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  }
+ }
+}

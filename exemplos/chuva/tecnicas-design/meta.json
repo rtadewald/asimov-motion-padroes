@@ -1,0 +1,21 @@
+{
+ "id": "tecnicas-design",
+ "nome": "Técnicas de design com IA",
+ "descricao": "Quatro cards de vidro encaixam em sequência num grid 2×2, cada um com um mini-visual animado e um rótulo curto: design system (blocos de cor e tipo), imagem virando wireframe, um cubo 3D girando e uma curva de motion com um ponto correndo; a cena segue se aproximando devagar até o corte.",
+ "fundo": "chuva",
+ "duracao": 4.0,
+ "campos": {
+  "itens": {
+   "tipo": "texto",
+   "rotulo": "Os 4 rótulos, separados por vírgula",
+   "padrao": "Design system em HTML, Imagem → HTML, 3D, Motion"
+  }
+ },
+ "sons": {
+  "card": {
+   "rotulo": "Cada card encaixa",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  }
+ }
+}

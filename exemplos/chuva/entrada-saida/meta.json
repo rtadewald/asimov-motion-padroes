@@ -1,0 +1,31 @@
+{
+ "id": "entrada-saida",
+ "nome": "Entrada e saída",
+ "descricao": "Dois trilhos de vidro lado a lado que se enchem de blocos de tokens: o da entrada (o que a IA lê) sobe enorme em coral, o da saída (o que ela escreve) fica com uma fileira só; só os dois rótulos de texto; a entrada segue ganhando blocos e a cena se aproxima devagar até o corte.",
+ "fundo": "chuva",
+ "duracao": 5.2,
+ "campos": {
+  "rotulo_entrada": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da entrada (a barra enorme)",
+   "padrao": "o que ele lê"
+  },
+  "rotulo_saida": {
+   "tipo": "texto",
+   "rotulo": "Rótulo da saída (a barra pequena)",
+   "padrao": "o que ele escreve"
+  }
+ },
+ "sons": {
+  "entrada": {
+   "rotulo": "A entrada se enche de blocos",
+   "som": "counting-results-01",
+   "intensidade": "baixo"
+  },
+  "saida": {
+   "rotulo": "A saída para pequena",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  }
+ }
+}

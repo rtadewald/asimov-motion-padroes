@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cérebro com ferramentas em 3D</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../../../shared/fonts.css">
+<style>
+@font-face { font-family: "SF Pro"; font-weight: 100 900; src: local("SF Pro"), local("SF Pro Display"), local("SF Pro Text"); }
+@font-face { font-family: "SF Pro Rounded"; font-weight: 100 900; src: local("SF Pro Rounded"); }
+@font-face { font-family: "SF Mono"; font-weight: 100 900; src: local("SF Mono"), local("Menlo"); }
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050505}
+#fundo{position:fixed;inset:0;overflow:hidden}
+#palco{position:absolute;top:0;left:0;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;transform-origin:0 0}
+</style>
+<script>
+window.MOTION = {"duracao": 7.7, "largura": 1080, "altura": 1920, "campos": {"rotulo_antes": "Claude (chat)", "rotulo": "Claude Code", "ferramenta_1": "Arquivos", "ferramenta_2": "Navegador", "ferramenta_3": "Planilhas", "ferramenta_4": "Apps", "palavra_rotulo": "Code", "palavra_inicio": "ferramentas", "palavra_pulso": "computador"}, "fala": []}
+// um motion em 3D desenha só na resolução que aparece na janela
+MOTION.pr = Math.max(0.5, Math.min(2, (window.devicePixelRatio || 1) * Math.min(innerWidth / 1080, innerHeight / 1920) || 1))
+</script>
+<script src="../../../shared/gsap.min.js"></script>
+<script src="../../../shared/runtime.js"></script>
+</head><body>
+<div id="fundo"><video src="../../../shared/chuva.mp4" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video></div>
+<div id="palco">
+<script type="application/json" id="preset">{"nome": "Cérebro com ferramentas em 3D", "descricao": "A continuação do cerebro-sem-maos-3d, em 3D (Three.js), no palco da vitrine (o fundo #0b0b0c com a grade de 120 px, sem emenda): o 1º quadro é o último dele (o mesmo cérebro de vidro de sulcos acesos em coral, os dois tocos apagados, a mesma câmera e o rótulo CLAUDE (CHAT)). Na palavra 'Claude Code' o rótulo troca em corte seco para CLAUDE CODE. Agora o cérebro ganha as mãos: na palavra 'ferramentas' os tocos acendem em coral e quatro cards de vidro surgem em volta, um por vez (o último até ~5 s), cada um com o ícone e o rótulo em caixa alta (ARQUIVOS, NAVEGADOR, PLANILHAS, APPS); de cada toco um feixe de luz se desenha até o card do seu lado, que acende. A câmera abre para mostrar os quatro e o conjunto gira devagar até o corte. Na palavra 'computador' um pulso de luz sai do cérebro por todos os feixes e os cards piscam. No vertical a cena fica nos ~65% de cima (o ator embaixo, numa janela); a legenda vai em 0,87.", "fundo": "chuva", "duracao": 7.7, "miniatura": 6.8, "a_revisar": true, "sons": {"rotulo": {"rotulo": "O rótulo do alto troca para CLAUDE CODE", "som": "click-small-01", "intensidade": "baixo"}, "card": {"rotulo": "Um card de ferramenta surge", "som": "ui-pop-02", "intensidade": "baixo"}, "feixe": {"rotulo": "O feixe de luz se desenha do toco até o card", "som": "highlighter-draw-01", "intensidade": "baixo"}, "pulso": {"rotulo": "O pulso de luz sai do cérebro por todos os feixes", "som": "correct-ding-02", "intensidade": "baixo"}}, "projeto": "claude-code-para-todos"}</script>
+<script type="application/json" id="campos">{"rotulo_antes": {"tipo": "texto", "rotulo": "Rótulo no 1º quadro (o mesmo do fim do cerebro-sem-maos-3d; vazio = sem)", "padrao": "Claude (chat)"}, "rotulo": {"tipo": "texto", "rotulo": "Rótulo que entra no lugar dele (vazio = sem)", "padrao": "Claude Code"}, "ferramenta_1": {"tipo": "texto", "rotulo": "1º card (o ícone de pasta)", "padrao": "Arquivos"}, "ferramenta_2": {"tipo": "texto", "rotulo": "2º card (o ícone de navegador)", "padrao": "Navegador"}, "ferramenta_3": {"tipo": "texto", "rotulo": "3º card (o ícone de planilha)", "padrao": "Planilhas"}, "ferramenta_4": {"tipo": "texto", "rotulo": "4º card (o ícone de apps)", "padrao": "Apps"}, "palavra_rotulo": {"tipo": "texto", "rotulo": "Palavra em que o rótulo troca", "padrao": "Code"}, "palavra_inicio": {"tipo": "texto", "rotulo": "Palavra em que os tocos acendem e o 1º card surge", "padrao": "ferramentas"}, "palavra_pulso": {"tipo": "texto", "rotulo": "Palavra do pulso de luz pelos feixes", "padrao": "computador"}}</script>
+<script type="importmap">{"imports": {"three": "../../../shared/three/three.module.min.js", "three/addons/": "../../../shared/three/addons/"}}</script>
+<style>
+  /* o palco da vitrine (o mesmo fundo e a mesma grade, sem emenda entre os planos) e, no canvas, o cérebro de vidro do
+   * cerebro-sem-maos-3d (copiado de lá: o 1º quadro daqui é o último dele), agora com as ferramentas em volta */
+  #cf3d { position: absolute; inset: 0; overflow: hidden; background: #0b0b0c; font-family: Inter, sans-serif; }
+  #grade { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+    background-size: 120px 120px; background-position: -1px 40px; }
+  #cf3d canvas { position: absolute; left: 0; display: block; }
+  #titulo { position: absolute; left: 0; right: 0; top: 0; text-align: center; white-space: nowrap; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .16em; color: #fff; will-change: transform, opacity; opacity: 0;
+    text-shadow: 0 0 18px rgba(255, 150, 110, .28); }
+  #titulo .sub { color: rgba(255, 255, 255, .5); font-weight: 400; margin-left: .35em; }
+  .rot3d { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 500; text-transform: uppercase;
+    letter-spacing: .09em; color: #fff; will-change: transform, opacity; opacity: 0; text-shadow: 0 0 18px rgba(255, 255, 255, .35); }
+</style>
+<div id="cf3d">
+  <div id="grade"></div>
+  <div id="titulo"></div>
+  <div class="rot3d" id="r1"></div><div class="rot3d" id="r2"></div><div class="rot3d" id="r3"></div><div class="rot3d" id="r4"></div>
+</div>
+<script type="module">
+  import * as THREE from 'three'
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+  import { Reflector } from 'three/addons/objects/Reflector.js'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+  import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
+  import { SimplexNoise } from 'three/addons/math/SimplexNoise.js'
+
+  const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+  const C = MOTION.campos || {}
+  const txt = (k, p = '') => String(C[k] == null ? p : C[k]).trim()
+  const alto = H > W // o vertical da vitrine (1080×1920, o ator embaixo numa janela); senão, a dividida (1080×960)
+  const raiz = document.getElementById('cf3d'), elTit = document.getElementById('titulo')
+  const rObj = [1, 2, 3, 4].map((i) => document.getElementById(`r${i}`))
+  const lim = (x) => Math.max(0, Math.min(1, x))
+  const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+  const VAI = motion.curva(0.45, 0, 0.55, 1) // a câmera abrindo: ease-in-out
+  // o tempo do cerebro-sem-maos-3d no último quadro dele (a duração padrão): o cérebro segue respirando dali
+  const T_ANTES = 5.5
+
+  // o rótulo do alto: o que vem entre parênteses sai mais apagado ("CLAUDE (CHAT)"); troca em corte seco na palavra
+  const montarTitulo = (r) => {
+    const m = r.match(/^(.*?)\s*(\(.*\))\s*$/)
+    elTit.textContent = m ? m[1] : r
+    if (m) elTit.appendChild(Object.assign(document.createElement('span'), { className: 'sub', textContent: m[2] }))
+  }
+  const TIT0 = txt('rotulo_antes', 'Claude (chat)'), TIT1 = txt('rotulo', 'Claude Code')
+  let titAgora = null
+  const NOMES = [txt('ferramenta_1', 'Arquivos'), txt('ferramenta_2', 'Navegador'), txt('ferramenta_3', 'Planilhas'), txt('ferramenta_4', 'Apps')]
+  rObj.forEach((r, i) => { r.textContent = NOMES[i] })
+
+  // a palavra dita (o que acontece nela); sem a fala, na proporção do plano (7,7 s)
+  const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+  const quando = (palavra, padrao) => {
+    const a = norm(palavra)
+    // "Code" casa também com "CloudCode"/"ClaudeCode" (o transcritor junta as duas)
+    const f = (MOTION.fala || []).filter((w) => { const n = norm(w.texto); return a && (n === a || (a.length >= 4 && n.endsWith(a))) })
+    if (!f.length) return padrao * D / 7.7
+    return Math.max(0.05, Math.min(D - 0.3, f[0].ini))
+  }
+  const tR = quando(txt('palavra_rotulo', 'Code'), 0.35)
+  const tIni = quando(txt('palavra_inicio', 'ferramentas'), 2.5)
+  const tFim = Math.min(D - 1.4, tIni + 2.45 * Math.min(1, D / 7.7)) // o último card (~5 s)
+  const tCard = [0, 1, 2, 3].map((i) => tIni + (tFim - tIni) * i / 3)
+  const tPulso = Math.max(tFim + 0.8, Math.min(D - 0.42, quando(txt('palavra_pulso', 'computador'), 7.45) - 0.08))
+  const ENTRA = 0.6, TRACO = 0.42, PASSA = 0.32 // o card surgindo; o feixe se desenhando (começa junto); o pulso correndo
+
+  // o canvas (como no cerebro-sem-maos-3d): no vertical, do topo da tela até a janela do ator (~71%); na dividida, o palco todo
+  const Y0 = 0
+  const AH = alto ? Math.round(H * 0.71) : H
+
+  // ── o palco ──
+  const pr = MOTION.pr || Math.min(2, window.devicePixelRatio || 1)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(pr)
+  renderer.setSize(W, AH)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  const EXPO = 0.9
+  renderer.toneMappingExposure = EXPO
+  renderer.domElement.style.top = `${Y0}px`
+  raiz.insertBefore(renderer.domElement, raiz.children[1])
+
+  // o fundo do canvas é a grade da vitrine, no mesmo lugar, com a cor pré-compensada do ACES (o OutputPass aplica o
+  // tone mapping no quadro inteiro): na tela sai exatamente #0b0b0c e as linhas de 1 px, sem emenda com o HTML em volta
+  const lin = (s) => s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+  const srgb = (l) => l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055
+  const antesDoAces = (s8) => {
+    const L = lin(s8 / 255), a = 0.0245786, b = 0.000090537, c = 0.983729, d = 0.4329510, e = 0.238081
+    const A = 1 - L * c, B = a - L * d, Cq = -(b + L * e)
+    const v = (-B + Math.sqrt(B * B - 4 * A * Cq)) / (2 * A)
+    return Math.max(0, v * 0.6 / EXPO)
+  }
+  const css = (r, g, b) => `rgb(${[r, g, b].map((x) => Math.round(srgb(antesDoAces(x)) * 255)).join(',')})`
+  const FUNDO = [11, 11, 12], LINHA = [26, 26, 27] // #0b0b0c e a linha (branco a 6% por cima dele)
+  const grade = (cor, colorSpace, flipY) => {
+    const c = document.createElement('canvas'); c.width = Math.round(W * pr); c.height = Math.round(AH * pr)
+    const g = c.getContext('2d')
+    g.fillStyle = cor(...FUNDO); g.fillRect(0, 0, c.width, c.height)
+    g.fillStyle = cor(...LINHA)
+    const lp = Math.max(1, Math.round(pr))
+    for (let y = ((40 - Y0) % 120 + 120) % 120; y < AH; y += 120) g.fillRect(0, Math.round(y * pr), c.width, lp)
+    for (let x = 119; x < W; x += 120) g.fillRect(Math.round(x * pr), 0, lp, c.height)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = colorSpace
+    t.minFilter = t.magFilter = THREE.NearestFilter
+    t.generateMipmaps = false
+    if (flipY != null) t.flipY = flipY
+    return t
+  }
+  const gradeTex = grade(css, THREE.SRGBColorSpace)
+  const cena = new THREE.Scene()
+  cena.background = gradeTex
+  const corFundo = new THREE.Color().setRGB(...FUNDO.map(antesDoAces), THREE.LinearSRGBColorSpace)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  cena.environmentIntensity = 0.5
+
+  const cam = new THREE.PerspectiveCamera(30, W / AH, 0.1, 140)
+
+  const topo = new THREE.SpotLight(0xffffff, 90, 34, 0.6, 0.85, 1.6)
+  topo.position.set(0, 12, 3)
+  topo.target.position.set(0, 0, 0)
+  cena.add(topo, topo.target)
+  const contra = new THREE.DirectionalLight(0x9fc4ff, 0.6)
+  contra.position.set(-4, 5, -6)
+  cena.add(contra)
+  cena.add(new THREE.AmbientLight(0xffffff, 0.08))
+
+  const tex = (f, w = 256, h = 256) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    f(c.getContext('2d'))
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }
+  const radial = (stops, rgb = '255,255,255') => tex((g) => {
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    stops.forEach(([p, a]) => gr.addColorStop(p, `rgba(${rgb},${a})`))
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+  })
+
+  // ── o chão: um piso escuro que apaga nas bordas (a grade some embaixo do cérebro) e, por cima, o reflexo ──
+  const doChao = [] // o que não entra no reflexo (o piso, as poças de luz e os feixes)
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(16, 13), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false,
+    alphaMap: radial([[0, 1], [0.35, 0.7], [0.75, 0.2], [1, 0]]), opacity: 0.7 }))
+  piso.rotation.x = -Math.PI / 2
+  piso.position.y = 0.001
+  cena.add(piso)
+  doChao.push(piso)
+  const espelho = new Reflector(new THREE.PlaneGeometry(16, 16), {
+    textureWidth: Math.round(W * pr * 0.6), textureHeight: Math.round(AH * pr * 0.6), color: 0xffffff, clipBias: 0.003,
+  })
+  espelho.rotation.x = -Math.PI / 2
+  espelho.position.y = 0.002
+  espelho.material.vertexShader = espelho.material.vertexShader
+    .replace('void main() {', 'varying vec2 vPlano;\nvoid main() {\nvPlano = position.xy;')
+  espelho.material.fragmentShader = espelho.material.fragmentShader
+    .replace('void main() {', 'varying vec2 vPlano;\nvoid main() {')
+    .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );',
+      'float r = length(vPlano / vec2(4.2, 3.4));\nfloat fy = smoothstep(0.0, uFundo, gl_FragCoord.y);\ngl_FragColor = vec4(base.rgb * 0.5 * (1.0 - smoothstep(0.25, 1.0, r)) * fy, 1.0);')
+    .replace('varying vec2 vPlano;', 'varying vec2 vPlano;\nuniform float uFundo;')
+  espelho.material.uniforms.uFundo = { value: AH * pr * 0.3 } // o reflexo some antes da borda de baixo do canvas
+  espelho.material.transparent = true
+  espelho.material.blending = THREE.AdditiveBlending
+  espelho.material.depthWrite = false
+  { // no reflexo, o fundo é preto (somar nada) e o piso, as poças e os feixes não entram
+    const orig = espelho.onBeforeRender
+    espelho.onBeforeRender = function (...a) {
+      cena.background = null
+      const vis = doChao.map((p) => p.visible)
+      doChao.forEach((p) => { p.visible = false })
+      orig.apply(this, a)
+      cena.background = gradeTex
+      doChao.forEach((p, i) => { p.visible = vis[i] })
+    }
+  }
+  // sem o reflexo no chão (pedido do criador, 26/11/2026): cena.add(espelho)
+
+  // ── o cérebro (copiado do cerebro-sem-maos-3d, igual) ──
+  // dois hemisférios: uma icosfera achatada (mais longa de frente a trás, a face de dentro chata, a base mais reta) com
+  // sulcos de ruído (onde |ruído| ≈ 0, a superfície afunda); cada vértice guarda o quanto é sulco (aceso no shader)
+  const CORAL = new THREE.Color(0xd97757)
+  const FLUTUA = 1.25 // a altura do centro do cérebro sobre o chão
+  const ESC = 1.0
+  const ruido = new SimplexNoise({ random: (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647) })() })
+  const sstep = (a, b, x) => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t) }
+  const RX = 0.6, RY = 0.72, RZ = 1.08, VAO = 0.012 // os raios de um hemisfério e a metade da fenda entre eles
+  function hemisferio(s) {
+    // a icosfera, com os vértices repetidos unidos (normais lisas, sem costura)
+    const ico = new THREE.IcosahedronGeometry(1, 72)
+    const p0 = ico.attributes.position
+    const mapa = new Map(), pos = [], idx = []
+    for (let i = 0; i < p0.count; i++) {
+      const x = p0.getX(i), y = p0.getY(i), z = p0.getZ(i)
+      const k = `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`
+      let j = mapa.get(k)
+      if (j == null) { j = pos.length / 3; mapa.set(k, j); pos.push(x, y, z) }
+      idx.push(j)
+    }
+    ico.dispose()
+    const n = pos.length / 3
+    const sulco = new Float32Array(n), fase = new Float32Array(n), lado = new Float32Array(n)
+    const o = s * 17.3 // um desenho de sulcos para cada lado
+    for (let i = 0; i < n; i++) {
+      const px = pos[i * 3], py = pos[i * 3 + 1], pz = pos[i * 3 + 2]
+      const dentro = px * -s // > 0: a face de dentro (a fenda)
+      let x = px * (dentro > 0 ? RX * (1 - 0.86 * sstep(0, 0.32, dentro)) : RX)
+      let y = py * RY
+      const z = pz * RZ
+      if (y < -0.28) y = -0.28 + (y + 0.28) * 0.5 // a base mais reta
+      y -= 0.07 * Math.max(0, pz) * Math.max(0, pz) // a testa desce um pouco
+      x *= 1 - 0.12 * Math.max(0, -pz) // a nuca afina
+      // os sulcos: o ruído no lugar já moldado (a escala dos giros não estica)
+      const f = 5.2
+      const nz = ruido.noise3d(x * f + o, y * f, z * f) + 0.3 * ruido.noise3d(x * f * 2.3 + o, y * f * 2.3 + 5, z * f * 2.3)
+      const fora = sstep(0.05, 0.45, -dentro + 0.25) // a face de dentro fica lisa (e apagada)
+      const g = (1 - sstep(0.0, 0.3, Math.abs(nz))) * fora // o sulco largo: os giros ficam redondos entre eles
+      const fundo = 1 - 0.042 * g * g * (3 - 2 * g)
+      x *= fundo; y = y * fundo; const zz = z * fundo
+      pos[i * 3] = x + s * (RX * 0.14 + VAO)
+      pos[i * 3 + 1] = y
+      pos[i * 3 + 2] = zz
+      sulco[i] = nz // o sulco é onde o ruído passa por zero: o shader acha a linha (lisa, sem serrilhar)
+      lado[i] = fora
+      fase[i] = ruido.noise3d(px * 1.3 + 40, py * 1.3, pz * 1.3)
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('sulco', new THREE.BufferAttribute(sulco, 1))
+    geo.setAttribute('fase', new THREE.BufferAttribute(fase, 1))
+    geo.setAttribute('lado', new THREE.BufferAttribute(lado, 1))
+    geo.setIndex(idx)
+    geo.computeVertexNormals()
+    return geo
+  }
+  // o vidro: escuro e meio opaco (esconde o lado de trás, que embaralhava os sulcos; o fundo ainda aparece através)
+  const matVidro = new THREE.MeshPhysicalMaterial({ color: 0x101216, metalness: 0.15, roughness: 0.2, transparent: true, opacity: 0.55,
+    clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 1.0 })
+  // a luz: as bordas (fresnel) e os sulcos acesos em coral, com pulsos correndo por eles e a onda (aqui, a do pulso final)
+  const luzBrain = {
+    uT: { value: 0 }, uCor: { value: CORAL.clone() }, uBrilho: { value: 1 }, uOnda: { value: -9 }, uOndaF: { value: 0 },
+  }
+  const matLuz = new THREE.ShaderMaterial({
+    uniforms: luzBrain, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    vertexShader: `attribute float sulco; attribute float fase; attribute float lado;
+      varying float vS; varying float vF; varying float vL; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main() {
+        vS = sulco; vF = fase; vL = lado; vP = position;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vN = normalize(normalMatrix * normal); vV = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform float uT; uniform vec3 uCor; uniform float uBrilho; uniform float uOnda; uniform float uOndaF;
+      varying float vS; varying float vF; varying float vL; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main() {
+        float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.4) * (0.25 + 0.75 * vL);
+        float aa = fwidth(vS);
+        float g = (1.0 - smoothstep(0.03, 0.03 + 1.5 * aa + 0.025, abs(vS))) * vL; // a linha do sulco
+        // pulsos: faixas que andam em direções diferentes; cruzando os sulcos, viram faíscas correndo por eles
+        float p1 = pow(max(0.0, sin(dot(vP, vec3(0.35, 0.55, 1.0)) * 5.0 - uT * 3.4 + vF * 5.0)), 16.0);
+        float p2 = pow(max(0.0, sin(dot(vP, vec3(-0.9, 0.45, 0.25)) * 6.0 - uT * 2.6 + vF * 6.5)), 16.0);
+        float p3 = pow(max(0.0, sin(dot(vP, vec3(0.2, -0.8, 0.6)) * 4.0 - uT * 2.1 + vF * 4.0)), 18.0);
+        float onda = exp(-pow((vP.z - uOnda) * 3.2, 2.0)) * uOndaF; // a onda, de frente para trás
+        float s = g * (0.38 + 2.2 * (p1 + p2 + p3) + 3.0 * onda);
+        vec3 c = uCor * (fr * 1.15 + s + onda * 0.12 * vL) * uBrilho + vec3(1.0, 0.86, 0.78) * fr * fr * 0.15;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  })
+  const conjunto = new THREE.Group() // o cérebro, os cards e os feixes: gira devagar no fim
+  cena.add(conjunto)
+  const cerebro = new THREE.Group()
+  cerebro.scale.setScalar(ESC)
+  conjunto.add(cerebro)
+  for (const s of [-1, 1]) {
+    const geo = hemisferio(s)
+    const v = new THREE.Mesh(geo, matVidro); v.renderOrder = 1; cerebro.add(v)
+    const l = new THREE.Mesh(geo, matLuz); l.renderOrder = 3; cerebro.add(l)
+  }
+  // o brilho de dentro: um miolo de luz coral que pulsa devagar
+  const nucleo = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial([[0, 1], [0.25, 0.5], [0.6, 0.12], [1, 0]], '255,150,110'),
+    color: CORAL.clone(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0.3 }))
+  nucleo.scale.set(1.9, 1.6, 1)
+  nucleo.renderOrder = 4 // por cima do vidro escuro: o brilho que se vê por dentro
+  cerebro.add(nucleo)
+  // a poça coral no chão, embaixo dele
+  const pocaRad = radial([[0, 0.6], [0.4, 0.16], [1, 0]])
+  const poca = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: pocaRad,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xd97757, opacity: 0.4 }))
+  poca.rotation.x = -Math.PI / 2
+  poca.position.y = 0.004
+  cena.add(poca)
+  doChao.push(poca)
+
+  // ── os dois tocos (copiados do cerebro-sem-maos-3d): apagados no 1º quadro; aqui acendem e viram as mãos ──
+  const tocoLuz = (base) => ({ uCor: { value: new THREE.Color(base) }, uNivel: { value: 0.18 } })
+  const matToco = (u) => new THREE.ShaderMaterial({
+    uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec3 vN; varying vec3 vV;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uCor; uniform float uNivel; varying vec3 vN; varying vec3 vV;
+      void main() { float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2); gl_FragColor = vec4(uCor * (0.12 + 1.3 * fr) * uNivel, 1.0); }`,
+  })
+  const tocos = [-1, 1].map((s) => {
+    const g = new THREE.Group()
+    // sai da lateral de baixo, inclinado para fora e para baixo
+    g.position.set(s * (RX * 1.08 + VAO), -0.24, 0.1)
+    g.rotation.z = -s * (Math.PI / 2 + 0.38)
+    cerebro.add(g)
+    const u = tocoLuz(0xd7dce4)
+    const geoT = new THREE.CapsuleGeometry(0.1, 0.34, 8, 24)
+    const corpo = new THREE.Mesh(geoT, new THREE.MeshPhysicalMaterial({ color: 0x101216, metalness: 0.15, roughness: 0.2, transparent: true,
+      opacity: 0.55, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.8 }))
+    corpo.position.y = 0.26; corpo.renderOrder = 1
+    const mt = matToco(u); Object.assign(mt, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })
+    const luz = new THREE.Mesh(geoT, mt); luz.position.y = 0.26; luz.renderOrder = 3
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.014, 10, 48), new THREE.MeshBasicMaterial({ color: 0xd7dce4, transparent: true,
+      opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }))
+    aro.rotation.x = Math.PI / 2; aro.position.y = 0.42; aro.renderOrder = 3
+    g.add(corpo, luz, aro)
+    return { g, u, aro }
+  })
+  const APAGADO = new THREE.Color(0xd7dce4)
+
+  // ════ as ferramentas: quatro cards de vidro em volta do cérebro, cada um com o ícone (traço branco) ════
+  const CW = 0.92, CH = 0.92, CD = 0.05
+  // onde cada card fica (o centro): dois no alto, mais atrás; dois embaixo, mais à frente
+  const LUGAR = [[-1.98, 2.24, -0.35], [1.98, 2.24, -0.35], [-1.98, 0.9, 0.5], [1.98, 0.9, 0.5]]
+  const icone = (tipo) => tex((g) => {
+    const m = 14, r = 64
+    g.strokeStyle = '#fff'; g.lineWidth = 10; g.lineJoin = g.lineCap = 'round'
+    g.beginPath(); g.roundRect(m, m, 512 - 2 * m, 512 - 2 * m, r); g.stroke() // a borda acesa do card
+    g.lineWidth = 16; g.fillStyle = '#fff'
+    if (tipo === 0) { // a pasta
+      g.beginPath()
+      g.moveTo(128, 168); g.lineTo(212, 168); g.lineTo(240, 198); g.lineTo(384, 198); g.quadraticCurveTo(396, 198, 396, 210)
+      g.lineTo(396, 344); g.quadraticCurveTo(396, 356, 384, 356); g.lineTo(128, 356); g.quadraticCurveTo(116, 356, 116, 344)
+      g.lineTo(116, 180); g.quadraticCurveTo(116, 168, 128, 168); g.closePath(); g.stroke()
+      g.beginPath(); g.moveTo(116, 236); g.lineTo(396, 236); g.stroke()
+    } else if (tipo === 1) { // o navegador: a janela, a barra com os três pontos e o endereço, e um globo
+      g.beginPath(); g.roundRect(100, 140, 312, 236, 22); g.stroke()
+      g.beginPath(); g.moveTo(100, 196); g.lineTo(412, 196); g.stroke()
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(132 + i * 26, 168, 8, 0, Math.PI * 2); g.fill() }
+      g.lineWidth = 10
+      g.beginPath(); g.roundRect(222, 156, 164, 24, 12); g.stroke()
+      g.lineWidth = 12
+      g.beginPath(); g.arc(256, 286, 56, 0, Math.PI * 2); g.stroke()
+      g.beginPath(); g.ellipse(256, 286, 24, 56, 0, 0, Math.PI * 2); g.stroke()
+      g.beginPath(); g.moveTo(200, 286); g.lineTo(312, 286); g.stroke()
+    } else if (tipo === 2) { // a planilha: a grade com a linha de cima cheia
+      const x0 = 112, y0 = 136, w = 288, h = 240, cols = [96, 192], rows = [60, 120, 180]
+      g.globalAlpha = 0.35; g.fillRect(x0, y0, w, 60); g.globalAlpha = 1
+      g.beginPath(); g.roundRect(x0, y0, w, h, 18); g.stroke()
+      g.lineWidth = 10
+      rows.forEach((y) => { g.beginPath(); g.moveTo(x0, y0 + y); g.lineTo(x0 + w, y0 + y); g.stroke() })
+      cols.forEach((x) => { g.beginPath(); g.moveTo(x0 + x, y0); g.lineTo(x0 + x, y0 + h); g.stroke() })
+    } else { // os apps: quatro quadrados redondos
+      for (const [x, y] of [[124, 124], [272, 124], [124, 272], [272, 272]]) { g.beginPath(); g.roundRect(x, y, 116, 116, 30); g.stroke() }
+      g.globalAlpha = 0.35; g.beginPath(); g.roundRect(272, 272, 116, 116, 30); g.fill(); g.globalAlpha = 1
+    }
+  }, 512, 512)
+  const halo = radial([[0, 1], [0.18, 0.55], [0.5, 0.12], [1, 0]])
+  const geoCard = new RoundedBoxGeometry(CW, CH, CD, 3, 0.05)
+  const cards = LUGAR.map(([x, y, z], i) => {
+    const g = new THREE.Group()
+    g.position.set(x, y, z)
+    g.rotation.y = -Math.sign(x) * 0.36 // virado para o cérebro e para a câmera
+    g.visible = false
+    conjunto.add(g)
+    const corpo = new THREE.Group()
+    g.add(corpo)
+    const matV = new THREE.MeshPhysicalMaterial({ color: 0x101216, metalness: 0.15, roughness: 0.2, transparent: true, opacity: 0,
+      clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 1.0, depthWrite: false })
+    const placa = new THREE.Mesh(geoCard, matV); placa.renderOrder = 1
+    corpo.add(placa)
+    // a luz de dentro do card (acende em coral quando o feixe chega)
+    const matFundo = new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: CORAL, opacity: 0 })
+    const fundo = new THREE.Mesh(new THREE.PlaneGeometry(CW * 1.2, CH * 1.2), matFundo)
+    fundo.position.z = CD / 2 + 0.001; fundo.renderOrder = 2
+    corpo.add(fundo)
+    const matIcone = new THREE.MeshBasicMaterial({ map: icone(i), transparent: true, depthWrite: false, color: new THREE.Color(), opacity: 0 })
+    const ic = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), matIcone)
+    ic.position.z = CD / 2 + 0.003; ic.renderOrder = 3
+    corpo.add(ic)
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ map: pocaRad, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, color: 0x7d8796, opacity: 0 }))
+    p.rotation.x = -Math.PI / 2
+    p.position.set(x, 0.004, z)
+    conjunto.add(p)
+    doChao.push(p)
+    return { g, corpo, matV, matFundo, matIcone, poca: p }
+  })
+
+  // ── os feixes: da ponta de cada toco até a borda do card do seu lado (refeitos a cada quadro: o cérebro flutua) ──
+  const SEG = 90, RAD = 8
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vDir = new THREE.Vector3(), vT = new THREE.Vector3(), vInv = new THREE.Matrix4(), EIXO_Y = new THREE.Vector3(0, 1, 0)
+  const feixes = cards.map((c, i) => {
+    const s = i % 2 ? 1 : -1
+    const mat = new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(2.2), transparent: true, opacity: 0.95, depthWrite: false })
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), mat)
+    m.renderOrder = 2
+    conjunto.add(m)
+    const ponta = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.2, 1.7) }))
+    ponta.visible = false
+    conjunto.add(ponta)
+    // o pulso do fim (na palavra "computador"): uma bola de luz com halo que corre o feixe todo
+    const pulso = new THREE.Group()
+    pulso.add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3, 2.3) })))
+    const ph = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: CORAL, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 }))
+    ph.scale.setScalar(0.5)
+    pulso.add(ph)
+    pulso.visible = false
+    conjunto.add(pulso)
+    doChao.push(m, ponta, pulso)
+    return { s, m, ponta, pulso, curva: new THREE.CubicBezierCurve3(new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()) }
+  })
+  // a curva de um feixe agora (no espaço do conjunto): sai da ponta do toco na direção dele e entra no card de lado
+  function curvaDoFeixe(L, c) {
+    const toco = tocos[L.s < 0 ? 0 : 1].g
+    vInv.copy(conjunto.matrixWorld).invert()
+    vA.set(0, 0.55, 0).applyMatrix4(toco.matrixWorld).applyMatrix4(vInv)
+    vDir.set(0, 0.95, 0).applyMatrix4(toco.matrixWorld).applyMatrix4(vInv).sub(vA).normalize()
+    vB.set(-L.s * (CW / 2 + 0.02), 0, 0).applyMatrix4(c.g.matrix) // a borda do card do lado do cérebro (o card, sem a flutuação)
+    const k = L.curva
+    k.v0.copy(vA)
+    vT.copy(vB).sub(vA).normalize()
+    k.v1.copy(vA).addScaledVector(vDir.add(vT).normalize(), 0.4) // sai da mão e já vira para o card
+    k.v2.copy(vB).add(vDir.set(-L.s * 0.55, 0, 0).applyAxisAngle(EIXO_Y, c.g.rotation.y))
+    k.v3.copy(vB)
+    return k
+  }
+
+  // ── a câmera: começa onde o cerebro-sem-maos-3d termina (camera(D) de lá) e segue a mesma órbita; abre para os quatro ──
+  const meiaV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), meiaW = meiaV * (W / AH)
+  const LARG = 2.9, ALTG = 2.3 // (as medidas de lá)
+  const dist0 = Math.max((LARG / 2) / meiaW, (ALTG / 2) / meiaV) * (alto ? 1.0 : 1.12)
+  const dPerto = dist0 * 0.93 // a distância no último quadro de lá
+  const dLonge = alto ? Math.max(2.95 / meiaW, 1.8 / meiaV) : Math.max(2.86 / meiaW, 1.55 / meiaV)
+  const CENTRO = alto ? 0.52 : 0.54 // onde o cérebro cai no canvas (fração da altura)
+  cam.setViewOffset(W, AH, 0, Math.round(AH * (0.5 - CENTRO)), W, AH)
+  const tAbre0 = Math.max(0.6, tIni - 1.5), tAbre1 = tIni + 0.7 // aberta (quase) antes do 1º card: nenhum surge cortado pela borda
+  const yLonge = alto ? 1.4 : 1.5 // o alvo da câmera aberta: o meio do conjunto
+  const vAlvo = new THREE.Vector3()
+  let distAgora = dPerto
+  function camera(t) {
+    const abre = VAI(lim((t - tAbre0) / (tAbre1 - tAbre0)))
+    const perto = dPerto * (1 - 0.004 * t) // segue chegando, como no fim de lá
+    const longe = dLonge * (1 - 0.03 * lim((t - tAbre1) / Math.max(0.3, D - tAbre1))) // e, aberta, segue chegando até o corte
+    const dist = perto + (longe - perto) * abre
+    distAgora = dist
+    const az = 0.24 - 0.014 * t - 0.0045 * t * t, el = 0.32 - 0.06 * abre
+    const gi = lim((t - tFim) / Math.max(0.3, D - tFim))
+    vAlvo.set(-0.22 * gi * gi, FLUTUA - 0.12 + (yLonge - FLUTUA + 0.12) * abre, 0) // acompanha o giro do conjunto (os cards da esquerda vêm para a frente)
+    cam.position.set(vAlvo.x + Math.sin(az) * Math.cos(el) * dist, vAlvo.y + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist)
+    cam.lookAt(vAlvo)
+    cam.updateMatrixWorld()
+  }
+  cena.fog = new THREE.Fog(corFundo, dist0 + 0.5, dist0 + 8) // o chão some no fundo, sem horizonte (acompanha a câmera)
+
+  // ── o pós: bloom; e as bordas do canvas voltam à grade da vitrine (sem corte reto na emenda com o HTML) ──
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * pr, AH * pr, { type: THREE.HalfFloatType, samples: 4 })) // MSAA: o composer ignora o antialias do renderer
+  composer.setPixelRatio(pr)
+  composer.setSize(W, AH)
+  composer.addPass(new RenderPass(cena, cam))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, AH), 0.6, 0.42, 0.66))
+  composer.addPass(new OutputPass())
+  const gradeFinal = grade((...c) => `rgb(${c})`, THREE.NoColorSpace, true)
+  composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, tGrade: { value: gradeFinal }, uBaixo: { value: alto ? 0.09 : 0.05 }, uCima: { value: alto ? 0.004 : 0.03 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tGrade; uniform float uBaixo; uniform float uCima; varying vec2 vUv;
+      void main() {
+        float m = smoothstep(0.0, uBaixo, vUv.y) * smoothstep(0.0, uCima, 1.0 - vUv.y);
+        gl_FragColor = mix(texture2D(tGrade, vUv), texture2D(tDiffuse, vUv), m);
+      }`,
+  }))
+
+  // ── os rótulos dos cards: projetados embaixo de cada um ──
+  const vRot = new THREE.Vector3()
+  let tamObj = alto ? 36 : 34
+  rObj.forEach((r) => { r.style.fontSize = `${tamObj}px` })
+  function rotulo(el, pos, ent, brilhoR) {
+    vRot.copy(pos).project(cam)
+    const px = (vRot.x * 0.5 + 0.5) * W, py = Y0 + (-vRot.y * 0.5 + 0.5) * AH
+    const x0 = Math.max(28, Math.min(W - 28 - el.offsetWidth, px - el.offsetWidth / 2)) // nunca para fora do palco
+    el.style.transform = `translate(${x0.toFixed(1)}px, ${py.toFixed(1)}px) scale(${(0.94 + 0.06 * ent + 0.04 * brilhoR).toFixed(3)})`
+    el.style.opacity = (ent * (0.8 + 0.2 * brilhoR)).toFixed(3)
+    el.style.textShadow = `0 0 ${(14 + 22 * brilhoR).toFixed(0)}px rgba(255,255,255,${(0.25 + 0.4 * brilhoR).toFixed(2)})`
+  }
+
+  // ── a cena num instante ──
+  const cTmp = new THREE.Color(), BRANCO = new THREE.Color(0xdfe8f5), PESSEGO = new THREE.Color(1.25, 0.6, 0.42)
+  const vLoc = new THREE.Vector3()
+  function desenhar(t) {
+    camera(t)
+    cena.fog.near = dist0 + 0.5 + (distAgora - dPerto)
+    cena.fog.far = dist0 + 8 + (distAgora - dPerto)
+    const tb = t + T_ANTES // o relógio do cérebro continua o de lá
+    // o conjunto: quase parado até o último card; depois gira devagar, ainda ganhando velocidade no corte
+    const gi = lim((t - tFim) / Math.max(0.3, D - tFim))
+    conjunto.rotation.y = 0.17 * gi * gi * (1.5 - 0.5 * gi)
+    // flutua e respira (a cena nunca para) — como lá
+    cerebro.position.y = FLUTUA + 0.06 * Math.sin(tb * 1.5 + 0.6)
+    cerebro.rotation.y = 0.05 * Math.sin(tb * 0.8)
+    cerebro.rotation.z = 0.02 * Math.sin(tb * 1.1 + 1.0)
+    // o pulso do fim: o clarão no cérebro (uma onda o atravessa) e a bola de luz correndo cada feixe
+    const dP = t - tPulso
+    const fP = dP >= 0 ? Math.exp(-dP / 0.35) : 0
+    const qP = lim(dP / PASSA)
+    const respira = 0.5 + 0.5 * Math.sin(tb * 2.3 - 1.2)
+    const maos = CASA(lim((t - tIni + 0.05) / 0.5)) // os tocos acendem: o cérebro ganhou as mãos
+    const fM = t >= tIni ? Math.exp(-(t - tIni) / 0.4) : 0
+    luzBrain.uT.value = tb
+    luzBrain.uBrilho.value = 0.9 + 0.14 * respira + 0.08 * maos + 0.5 * fP
+    luzBrain.uOnda.value = -RZ * 1.15 + CASA(lim(dP / 0.6)) * RZ * 2.5 // de trás para a frente, saindo para os feixes
+    luzBrain.uOndaF.value = dP > -0.05 && dP < 0.8 ? lim((dP + 0.05) / 0.1) * (1 - lim((dP - 0.45) / 0.35)) : 0
+    nucleo.material.opacity = 0.16 + 0.1 * respira + 0.05 * maos + 0.25 * fP
+    nucleo.scale.set(1.9 * (1 + 0.06 * respira + 0.1 * fP), 1.6 * (1 + 0.06 * respira + 0.1 * fP), 1)
+    poca.material.opacity = 0.22 + 0.08 * respira + 0.2 * fP
+    tocos.forEach(({ u, aro }) => {
+      u.uCor.value.copy(APAGADO).lerp(CORAL, maos)
+      u.uNivel.value = 0.2 + maos * (1.05 + 0.15 * Math.sin(tb * 3.1)) + 1.2 * fM + 0.8 * fP
+      aro.material.color.copy(APAGADO).lerp(CORAL, maos).multiplyScalar(1 + 0.6 * maos + fM)
+      aro.material.opacity = 0.28 + 0.62 * maos
+    })
+    conjunto.updateMatrixWorld()
+    // os cards e os feixes
+    cards.forEach((c, i) => {
+      const t0 = tCard[i]
+      const e = CASA(lim((t - t0 + 0.06) / ENTRA)) // no pico do pop ele já está à mostra
+      c.g.visible = e > 0.001
+      c.corpo.scale.setScalar(0.72 + 0.28 * e)
+      c.corpo.position.y = 0.04 * Math.sin(t * 1.3 + i * 1.7) // flutua (a cena nunca para)
+      c.corpo.rotation.y = 0.05 * Math.sin(t * 0.9 + i)
+      c.corpo.updateMatrixWorld()
+      c.matV.opacity = 0.5 * e
+      const L = feixes[i]
+      const q = CASA(lim((t - t0 - 0.04) / TRACO))
+      const k = curvaDoFeixe(L, c)
+      if (q > 0) {
+        L.m.geometry.dispose()
+        L.m.geometry = new THREE.TubeGeometry(k, SEG, 0.012, RAD, false)
+        L.m.geometry.setDrawRange(0, Math.floor(q * SEG) * RAD * 6)
+      }
+      L.m.visible = q > 0
+      L.ponta.visible = q > 0.01 && q < 0.999
+      if (L.ponta.visible) k.getPoint(q, L.ponta.position)
+      const chegou = t >= t0 + 0.04 + TRACO
+      const fO = chegou ? Math.exp(-(t - t0 - 0.04 - TRACO) / 0.35) : 0
+      const lig = CASA(lim((t - t0 - TRACO * 0.6) / 0.5))
+      // o pulso do fim chega ao card: ele pisca
+      const fC = t >= tPulso + PASSA ? Math.exp(-(t - tPulso - PASSA) / 0.3) : 0
+      L.pulso.visible = dP >= 0 && qP < 1 && q >= 1
+      if (L.pulso.visible) { k.getPoint(CASA(qP), L.pulso.position); L.pulso.scale.setScalar(0.8 + 0.4 * Math.sin(qP * Math.PI)) }
+      L.m.material.color.copy(CORAL).multiplyScalar(1.5 + 0.9 * fO + 0.3 * Math.sin(t * 4.2 - i * 1.6) * lig + 1.6 * fP * lig)
+      cTmp.copy(BRANCO).multiplyScalar(0.8).lerp(PESSEGO, lig).multiplyScalar(1 + 0.25 * lig + 1.1 * fO + 1.3 * fC)
+      c.matIcone.color.copy(cTmp)
+      c.matIcone.opacity = Math.min(1, e * 1.3)
+      c.matFundo.opacity = (0.14 * lig + 0.35 * fO + 0.5 * fC) * e
+      c.poca.material.color.set(0x7d8796).lerp(CORAL, 0.6 * lig)
+      c.poca.material.opacity = 0.3 * e
+      // o rótulo: embaixo do card, entra junto com ele
+      vLoc.set(0, -CH / 2 - 0.1, 0).applyMatrix4(c.corpo.matrixWorld)
+      rotulo(rObj[i], vLoc, CASA(lim((t - t0 + 0.02) / 0.6)), Math.max(fO, fC))
+    })
+    // o rótulo no alto: o de lá no 1º quadro; na palavra, troca em corte seco (e acende um instante)
+    const tit = t < tR ? TIT0 : TIT1
+    if (tit !== titAgora) { montarTitulo(tit); titAgora = tit }
+    const fT = t >= tR ? Math.exp(-(t - tR) / 0.5) : 0
+    elTit.style.transform = `translateY(${(Y0 + (alto ? H * 0.125 : 30)).toFixed(1)}px)`
+    elTit.style.opacity = tit ? '1' : '0'
+    elTit.style.textShadow = `0 0 ${(18 + 16 * fT).toFixed(0)}px rgba(255, 150, 110, ${(0.28 + 0.4 * fT).toFixed(2)})`
+    composer.render()
+  }
+
+  // ── a timeline (quem manda no tempo é o app) ──
+  Promise.all([document.fonts.load('500 40px Inter')]).catch(() => null).then(() => document.fonts.ready).then(() => {
+    elTit.style.fontSize = `${alto ? 38 : 34}px`
+    while (Math.max(...rObj.map((r) => r.offsetWidth)) > W / 3 - 30 && tamObj > 28) { tamObj -= 2; rObj.forEach((r) => { r.style.fontSize = `${tamObj}px` }) }
+    const tl = gsap.timeline({ paused: true })
+    tl.to({}, { duration: D }, 0)
+    if (TIT1 && TIT1 !== TIT0) motion.som('rotulo', tR)
+    tCard.forEach((t0) => { motion.som('card', t0 + 0.02); motion.som('feixe', t0 + 0.06, TRACO) })
+    motion.som('pulso', tPulso)
+    motion.aCada(desenhar)
+    motion.pronto(tl)
+  })
+</script>
+
+</div>
+<script>
+(function () {
+  var W = 1080, H = 1920, palco = document.getElementById('palco')
+  var caber = function () {
+    var s = Math.min(innerWidth / W, innerHeight / H)
+    palco.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')'
+  }
+  addEventListener('resize', caber); caber()
+  // a cena anda sozinha em loop: a duração + 0,6 s parada no fim
+  var ini = performance.now(), ocupado = false
+  var passo = function (agora) {
+    if (!ocupado && window.__ir) {
+      ocupado = true
+      window.__ir(((agora - ini) / 1000) % (MOTION.duracao + 0.6)).then(function () { ocupado = false })
+    }
+    requestAnimationFrame(passo)
+  }
+  requestAnimationFrame(passo)
+})()
+</script>
+</body></html>

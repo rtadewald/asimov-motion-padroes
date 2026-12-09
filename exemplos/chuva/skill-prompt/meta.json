@@ -1,0 +1,56 @@
+{
+ "id": "skill-prompt",
+ "nome": "Prompt da skill",
+ "descricao": "Como o REF-27·p7: o logo do Claude grande num anel que se desenha sobe e encolhe enquanto o prompt de uma skill é escrito linha a linha num bloco de vidro que cresce para cima, com o contador de tokens subindo numa tarja anil; ferramentas (à esquerda) e modelos (à direita) entram e se plugam no bloco, e no fim o arquivo SKILL.md sai pronto na metade de baixo, com o check; a faixa do meio fica livre para a legenda e a cena segue se aproximando devagar até o corte.",
+ "fundo": "chuva",
+ "duracao": 3.9,
+ "campos": {
+  "prompt": {
+   "tipo": "texto",
+   "rotulo": "O prompt da skill (uma linha por instrução; \\n quebra a linha)",
+   "padrao": "---\nname: roteiro-reels\ndescription: Escreve roteiros de Reels com gancho forte e CTA claro.\n---\n# Roteiro de Reels\nQuando o usuário pedir um roteiro:\n1. Pesquise o tema na web e anote os dados com fonte.\n2. Escreva três ganchos e escolha o mais forte.\n3. Desenvolva em blocos curtos, uma ideia por frase.\n4. Feche com um CTA claro.\nNunca invente números.\nRevise o ritmo antes de entregar."
+  },
+  "contador": {
+   "tipo": "texto",
+   "rotulo": "O contador no fim (vazio = sem contador)",
+   "padrao": "1.200 tokens"
+  },
+  "ferramentas": {
+   "tipo": "texto",
+   "rotulo": "Ferramentas, à esquerda (até 3, por vírgula): Web, Código, Arquivos, Dados, Git, Terminal ou um logo (GitHub, Notion, n8n, Python, Figma, Supabase…)",
+   "padrao": "Web, GitHub, Notion"
+  },
+  "modelos": {
+   "tipo": "texto",
+   "rotulo": "Modelos, à direita (até 3, por vírgula): Claude, GPT, Gemini, Perplexity…",
+   "padrao": "Claude, GPT, Gemini"
+  },
+  "arquivo": {
+   "tipo": "texto",
+   "rotulo": "O arquivo que sai pronto",
+   "padrao": "SKILL.md"
+  }
+ },
+ "sons": {
+  "digitacao": {
+   "rotulo": "O prompt sendo escrito",
+   "som": "typing-keyboard-01",
+   "intensidade": "baixo"
+  },
+  "plug": {
+   "rotulo": "Cada ferramenta ou modelo se pluga",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  },
+  "arquivo": {
+   "rotulo": "O SKILL.md aparece",
+   "som": "ui-pop-03",
+   "intensidade": "baixo"
+  },
+  "pronto": {
+   "rotulo": "O check",
+   "som": "correct-ding-02",
+   "intensidade": "baixo"
+  }
+ }
+}

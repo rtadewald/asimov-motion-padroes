@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Princípios e modelos</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../../../shared/fonts.css">
+<style>
+@font-face { font-family: "SF Pro"; font-weight: 100 900; src: local("SF Pro"), local("SF Pro Display"), local("SF Pro Text"); }
+@font-face { font-family: "SF Pro Rounded"; font-weight: 100 900; src: local("SF Pro Rounded"); }
+@font-face { font-family: "SF Mono"; font-weight: 100 900; src: local("SF Mono"), local("Menlo"); }
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050505}
+#fundo{position:fixed;inset:0;overflow:hidden}
+#palco{position:absolute;top:0;left:0;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;transform-origin:0 0}
+</style>
+<script>
+window.MOTION = {"duracao": 5.9, "largura": 1080, "altura": 1920, "campos": {"titulo": "Princípios", "modelos": "GPT-4o, Claude Sonnet 4, Gemini 2.5, GPT-5, Claude Opus 5, GPT Astra", "anos": "2024, 2025, 2026"}, "fala": []}
+// um motion em 3D desenha só na resolução que aparece na janela
+MOTION.pr = Math.max(0.5, Math.min(2, (window.devicePixelRatio || 1) * Math.min(innerWidth / 1080, innerHeight / 1920) || 1))
+</script>
+<script src="../../../shared/gsap.min.js"></script>
+<script src="../../../shared/runtime.js"></script>
+</head><body>
+<div id="fundo"><video src="../../../shared/chuva.mp4" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video></div>
+<div id="palco">
+<script type="application/json" id="preset">{"nome": "Princípios e modelos", "descricao": "Um card de vidro discreto com a palavra Princípios fica parado no alto; embaixo, uma linha do tempo fina (2024 · 2025 · 2026) com um ponto coral que avança devagar, e sobre ele os nomes dos modelos passam um a um, deslizando da direita e sumindo à esquerda: os modelos trocam, o princípio fica. A linha se pinta de coral atrás do ponto, os anos acendem quando ele passa e a cena se aproxima de leve até o corte. A faixa do meio (a legenda) fica livre.", "fundo": "chuva", "duracao": 5.9, "a_revisar": true, "sons": {"card": {"rotulo": "O card chega", "som": "ui-pop-02", "intensidade": "baixo"}, "modelo": {"rotulo": "Cada modelo passa", "som": "click-small-03", "intensidade": "baixo"}}, "projeto": "vsl-isca-fid"}</script>
+<script type="application/json" id="campos">{"titulo": {"tipo": "texto", "rotulo": "Palavra do card", "padrao": "Princípios"}, "modelos": {"tipo": "texto", "rotulo": "Os modelos (nomes separados por vírgula, em ordem)", "padrao": "GPT-4o, Claude Sonnet 4, Gemini 2.5, GPT-5, Claude Opus 5, GPT Astra"}, "anos": {"tipo": "texto", "rotulo": "Os anos da linha (separados por vírgula)", "padrao": "2024, 2025, 2026"}}</script>
+<style>
+  /* a linguagem dos irmãos (modelos-claude, niveis-ia): o vidro do design system da Asimov (fundo branco 5%, borda
+   * branca 10%, desfoque de 12 px da chuva), Inter 400/500 com tracking-tight, rótulos claros e o coral #d97757 como
+   * único acento. No vidro só opacity e transform (o desfoque vai no texto de dentro). Sem will-change: a cena é
+   * levada quadro a quadro pelo render (nada toca sozinho), e camadas promovidas grandes só pesam no compositor. */
+  #cena { position: absolute; inset: 0; font-family: Inter, "SF Pro", system-ui, sans-serif; }
+  #card { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 28px;
+    background-color: #ffffff0d; border: 1px solid #ffffff1a; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    overflow: hidden; opacity: 0; }
+  #reflexo { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none;
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .07) 50%, rgba(255, 255, 255, 0)); }
+  #halo { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(217, 119, 87, .16), rgba(217, 119, 87, .05) 60%, rgba(217, 119, 87, 0));
+    opacity: 0; pointer-events: none; }
+  #titulo { position: relative; white-space: nowrap; font-weight: 400; letter-spacing: -.03em; line-height: 1; color: #ffffffe8; }
+  #trilho { position: absolute; height: 3px; border-radius: 2px; background: #ffffff33; transform-origin: 0 50%; }
+  #feito { position: absolute; left: 0; top: 0; height: 100%; border-radius: 2px; background: linear-gradient(90deg, rgba(217, 119, 87, 0), rgba(217, 119, 87, .85)); }
+  .marca { position: absolute; width: 2px; border-radius: 2px; background: #ffffff40; opacity: 0; }
+  .ano { position: absolute; white-space: nowrap; font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: #ffffff; opacity: 0; transform: translateX(-50%); }
+  #ponto { position: absolute; border-radius: 50%; background: #d97757; box-shadow: 0 0 0 6px rgba(217, 119, 87, .18), 0 0 28px rgba(217, 119, 87, .7); opacity: 0; }
+  .modelo { position: absolute; white-space: nowrap; }
+  .modelo span { display: inline-block; font-weight: 500; letter-spacing: -.025em; line-height: 1; color: #ffffffe0; opacity: 0; }
+</style>
+<div id="cena">
+  <div id="halo"></div>
+  <div id="card"><div id="reflexo"></div><div id="titulo"></div></div>
+  <div id="trilho"><div id="feito"></div></div>
+  <div id="ponto"></div>
+</div>
+<script>
+  (function () {
+    const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+    const c = MOTION.campos
+    const lista = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean)
+    const nomes = lista(c.modelos).slice(0, 8)
+    const anos = lista(c.anos).slice(0, 5)
+    const cena = document.getElementById('cena'), card = document.getElementById('card'), titulo = document.getElementById('titulo')
+    const halo = document.getElementById('halo'), trilho = document.getElementById('trilho'), feito = document.getElementById('feito')
+    const ponto = document.getElementById('ponto')
+    titulo.textContent = String(c.titulo || '')
+
+    // as medidas: na tela cheia (1080×1920) o card fica no alto (centro a 33%) e a linha do tempo embaixo (73%), deixando
+    // livre a faixa do meio (45–55%), a da legenda; na dividida (1080×960), tudo menor
+    const alto = H > W
+    const s = alto ? 1 : 0.7
+    const M = { fonte: 112 * s, padV: 64 * s, padH: 104 * s, yCard: H * (alto ? 0.33 : 0.3), yLinha: H * (alto ? 0.73 : 0.76),
+      margem: 120 * s, nome: 58 * s, acima: 96 * s, ano: Math.max(42 * s, 30), abaixo: 58 * s, marca: 22 * s, ponto: 22 * s }
+    titulo.style.fontSize = `${M.fonte}px`
+    card.style.padding = `${M.padV}px ${M.padH}px`
+
+    // a linha: os anos espalhados de ponta a ponta (com folga nas pontas para o ponto entrar e passar do último)
+    const xA = M.margem, xB = W - M.margem
+    const xAno0 = xA + 90 * s, xAnoN = xB - 90 * s
+    const xDoAno = (k) => (anos.length < 2 ? (xAno0 + xAnoN) / 2 : xAno0 + ((xAnoN - xAno0) * k) / (anos.length - 1))
+    gsap.set(trilho, { left: xA, top: M.yLinha - 1.5, width: xB - xA })
+    const rotAnos = anos.map((a, k) => {
+      const m = document.createElement('div')
+      m.className = 'marca'
+      gsap.set(m, { left: xDoAno(k) - 1, top: M.yLinha - M.marca / 2, height: M.marca })
+      cena.appendChild(m)
+      const r = document.createElement('div')
+      r.className = 'ano'
+      r.textContent = a
+      gsap.set(r, { left: xDoAno(k), top: M.yLinha + M.abaixo - M.ano * 0.5, fontSize: M.ano })
+      cena.appendChild(r)
+      return { m, r, x: xDoAno(k) }
+    })
+    gsap.set(ponto, { width: M.ponto, height: M.ponto, left: -M.ponto / 2, top: M.yLinha - M.ponto / 2, x: xAno0 })
+
+    // os nomes: cada um num suporte que segue o ponto (preso às bordas da tela); o texto de dentro entra e sai
+    const els = nomes.map((n) => {
+      const w = document.createElement('div')
+      w.className = 'modelo'
+      w.innerHTML = '<span></span>'
+      w.firstChild.textContent = n
+      w.style.fontSize = `${M.nome}px`
+      w.style.top = `${M.yLinha - M.acima - M.nome / 2}px`
+      cena.appendChild(w)
+      return w
+    })
+
+    // as fontes antes de medir; se demorarem, monta assim mesmo (a cena nunca fica sem timeline)
+    Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]).then(montar)
+
+    function montar() {
+      // o card no alto, centrado; o halo coral bem fraco atrás dele
+      const cw = card.offsetWidth, ch = card.offsetHeight
+      gsap.set(card, { left: (W - cw) / 2, top: M.yCard - ch / 2 })
+      gsap.set(halo, { width: cw * 1.6, height: ch * 2.4, left: (W - cw * 1.6) / 2, top: M.yCard - ch * 1.2 })
+      const larg = els.map((e) => e.firstChild.offsetWidth)
+      const reflexo = document.getElementById('reflexo')
+
+      const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+      const SAI = motion.curva(0.3, 0.1, 0.7, 1) // a saída: arranca suave e some depressa
+      const tl = gsap.timeline({ paused: true })
+
+      // a entrada: o card sobe de leve e aparece, a palavra entra em foco; a linha se desenha da esquerda; os anos sobem
+      tl.fromTo(card, { opacity: 0, y: 36 * s, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.95, ease: CASA }, 0)
+      tl.fromTo(titulo, { opacity: 0, filter: 'blur(12px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.9, ease: CASA }, 0.05)
+      tl.fromTo(halo, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 1.2, ease: CASA }, 0.1)
+      // o card não fica parado: depois de chegar, sobe de leve até o corte, e um reflexo atravessa o vidro devagar
+      tl.to(card, { y: -14 * s, duration: D - 0.95, ease: motion.curva(0.42, 0, 0.58, 1) }, 0.95)
+      tl.fromTo(reflexo, { x: -cw * 0.5 }, { x: cw * 1.1, duration: 2.6, ease: motion.curva(0.45, 0, 0.35, 1) }, 1.0)
+      if (D >= 5.4) tl.fromTo(reflexo, { x: -cw * 0.5 }, { x: cw * 1.1, duration: D - 3.6, immediateRender: false, ease: motion.curva(0.45, 0, 0.35, 1) }, 3.6)
+      motion.som('card', 0.18)
+      tl.fromTo(trilho, { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: CASA }, 0.15)
+      rotAnos.forEach((a, k) => {
+        tl.fromTo(a.m, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: CASA }, 0.3 + k * 0.1)
+        tl.fromTo(a.r, { opacity: 0, y: 14 * s }, { opacity: 1, y: 0, duration: 0.8, ease: CASA }, 0.3 + k * 0.1)
+      })
+
+      // o ponto: aparece no primeiro ano e anda até passar um pouco do último, quase constante, sem parar até o corte
+      const t0 = 0.45
+      tl.fromTo(ponto, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.6, ease: CASA }, t0 - 0.15)
+      tl.fromTo(ponto, { x: xAno0 }, { x: xAnoN + 50 * s, duration: D - t0, ease: motion.curva(0.3, 0.12, 0.7, 0.92) }, t0)
+
+      // os modelos: um a um, espalhados até ~0,9 s antes do corte; cada um entra da direita, fica, e sai pela esquerda
+      const n = els.length
+      const passo = n > 1 ? (D - t0 - 0.9) / (n - 1) : 0
+      const entra = Math.min(0.8, Math.max(passo * 0.9, 0.4))
+      els.forEach((w, i) => {
+        const sp = w.firstChild
+        const t = t0 + i * passo
+        const ultimo = i === n - 1
+        // o último chega devagar e segue deslizando de leve até o corte (a chegada termina no corte, ainda andando)
+        tl.fromTo(sp, { x: 70 * s, opacity: 0, filter: 'blur(8px)' },
+          { x: ultimo ? -20 * s : 0, opacity: 1, filter: 'blur(0px)', duration: ultimo ? Math.max(D - t, 0.3) : entra, ease: CASA }, t)
+        motion.som('modelo', t + 0.05)
+        // o anterior já está quase sumido quando o próximo aparece: os dois nunca se leem juntos
+        if (!ultimo) tl.to(sp, { x: -90 * s, opacity: 0, filter: 'blur(6px)', duration: Math.min(0.4, passo * 0.45), ease: SAI }, t + passo - 0.3)
+      })
+
+      // a cena nunca para: se aproxima de leve até o corte; o halo respira devagar
+      gsap.set(cena, { transformOrigin: `${W / 2}px ${H * 0.5}px` })
+      tl.fromTo(cena, { scale: 0.985 }, { scale: 1.03, duration: D, ease: motion.curva(0.3, 0.1, 0.5, 0.85) }, 0)
+      tl.to(halo, { scale: 1.08, duration: D - 1.3, ease: motion.curva(0.42, 0, 0.58, 1) }, 1.3)
+
+      // a cada instante: os nomes acompanham o ponto (presos às bordas), a linha se pinta atrás dele e os anos acendem
+      const borda = 48 * s
+      motion.aCada(function () {
+        const px = gsap.getProperty(ponto, 'x')
+        els.forEach((w, i) => {
+          const x = Math.max(borda, Math.min(W - borda - larg[i], px - larg[i] / 2))
+          w.style.left = `${x}px`
+        })
+        const vis = Math.max(0, Math.min(px - xA, xB - xA))
+        feito.style.width = `${vis}px`
+        feito.style.opacity = gsap.getProperty(ponto, 'opacity')
+        rotAnos.forEach((a) => {
+          const l = Math.max(0, Math.min(1, (px - a.x + 30 * s) / (60 * s)))
+          a.r.style.color = `rgba(255, 255, 255, ${(0.45 + 0.55 * l).toFixed(3)})`
+          a.m.style.background = l > 0 ? `rgba(217, 119, 87, ${(0.25 + 0.6 * l).toFixed(3)})` : '#ffffff40'
+        })
+      })
+      tl.to({}, { duration: 0 }, D)
+      motion.pronto(tl)
+    }
+  })()
+</script>
+
+</div>
+<script>
+(function () {
+  var W = 1080, H = 1920, palco = document.getElementById('palco')
+  var caber = function () {
+    var s = Math.min(innerWidth / W, innerHeight / H)
+    palco.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')'
+  }
+  addEventListener('resize', caber); caber()
+  // a cena anda sozinha em loop: a duração + 0,6 s parada no fim
+  var ini = performance.now(), ocupado = false
+  var passo = function (agora) {
+    if (!ocupado && window.__ir) {
+      ocupado = true
+      window.__ir(((agora - ini) / 1000) % (MOTION.duracao + 0.6)).then(function () { ocupado = false })
+    }
+    requestAnimationFrame(passo)
+  }
+  requestAnimationFrame(passo)
+})()
+</script>
+</body></html>

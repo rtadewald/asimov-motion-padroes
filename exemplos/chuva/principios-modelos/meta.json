@@ -1,0 +1,36 @@
+{
+ "id": "principios-modelos",
+ "nome": "Princípios e modelos",
+ "descricao": "Um card de vidro discreto com a palavra Princípios fica parado no alto; embaixo, uma linha do tempo fina (2024 · 2025 · 2026) com um ponto coral que avança devagar, e sobre ele os nomes dos modelos passam um a um, deslizando da direita e sumindo à esquerda: os modelos trocam, o princípio fica. A linha se pinta de coral atrás do ponto, os anos acendem quando ele passa e a cena se aproxima de leve até o corte. A faixa do meio (a legenda) fica livre.",
+ "fundo": "chuva",
+ "duracao": 5.9,
+ "campos": {
+  "titulo": {
+   "tipo": "texto",
+   "rotulo": "Palavra do card",
+   "padrao": "Princípios"
+  },
+  "modelos": {
+   "tipo": "texto",
+   "rotulo": "Os modelos (nomes separados por vírgula, em ordem)",
+   "padrao": "GPT-4o, Claude Sonnet 4, Gemini 2.5, GPT-5, Claude Opus 5, GPT Astra"
+  },
+  "anos": {
+   "tipo": "texto",
+   "rotulo": "Os anos da linha (separados por vírgula)",
+   "padrao": "2024, 2025, 2026"
+  }
+ },
+ "sons": {
+  "card": {
+   "rotulo": "O card chega",
+   "som": "ui-pop-02",
+   "intensidade": "baixo"
+  },
+  "modelo": {
+   "rotulo": "Cada modelo passa",
+   "som": "click-small-03",
+   "intensidade": "baixo"
+  }
+ }
+}

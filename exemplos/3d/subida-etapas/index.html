@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subida em etapas</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../../../shared/fonts.css">
+<style>
+@font-face { font-family: "SF Pro"; font-weight: 100 900; src: local("SF Pro"), local("SF Pro Display"), local("SF Pro Text"); }
+@font-face { font-family: "SF Pro Rounded"; font-weight: 100 900; src: local("SF Pro Rounded"); }
+@font-face { font-family: "SF Mono"; font-weight: 100 900; src: local("SF Mono"), local("Menlo"); }
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050505}
+#fundo{position:fixed;inset:0;overflow:hidden}
+#palco{position:absolute;top:0;left:0;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;transform-origin:0 0}
+</style>
+<script>
+window.MOTION = {"duracao": 6.6, "largura": 1080, "altura": 1920, "campos": {"etapas": "Bases dos LLMs, Prompts, Skills, MCPs, Agentes, Apps com IA"}, "fala": []}
+// um motion em 3D desenha só na resolução que aparece na janela
+MOTION.pr = Math.max(0.5, Math.min(2, (window.devicePixelRatio || 1) * Math.min(innerWidth / 1080, innerHeight / 1920) || 1))
+</script>
+<script src="../../../shared/gsap.min.js"></script>
+<script src="../../../shared/runtime.js"></script>
+</head><body>
+<div id="fundo"><video src="../../../shared/chuva.mp4" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video></div>
+<div id="palco">
+<script type="application/json" id="preset">{"nome": "Subida em etapas", "descricao": "Em 3D (Three.js), na linha do entrada-saida-3d: uma escada de blocos de vidro com as arestas acesas, um bloco por etapa (campo etapas, separadas por vírgula), subindo da esquerda para a direita sobre uma base de metal com filete coral, num chão escuro que reflete. Um ponto coral luminoso sai do zero (no pé da escada) e sobe degrau a degrau deixando um rastro coral aceso (bezier ease-in-out em cada degrau); quando chega, o piso do degrau acende em coral, as arestas do bloco clareiam e o rótulo (Inter, caixa alta, preso à cena acima do degrau) acende, com um pop leve. A câmera começa perto do pé da escada e sobe junto, com dolly e órbita lenta, até mostrar a escada inteira, ainda andando no corte.", "fundo": "chuva", "duracao": 6.6, "a_revisar": true, "sons": {"degrau": {"rotulo": "Cada degrau", "som": "ui-pop-03", "intensidade": "baixo"}}, "projeto": "mvi-0719-cta-organico"}</script>
+<script type="application/json" id="campos">{"etapas": {"tipo": "texto", "rotulo": "Etapas, do zero ao topo (separadas por vírgula)", "padrao": "Bases dos LLMs, Prompts, Skills, MCPs, Agentes, Apps com IA"}}</script>
+<script type="importmap">{"imports": {"three": "../../../shared/three/three.module.min.js", "three/addons/": "../../../shared/three/addons/"}}</script>
+<style>
+  /* a linguagem do entrada-saida-3d (Alex Ziskind): fundo preto, blocos de vidro com arestas acesas sobre metal, num
+   * chão que reflete, o coral #d97757 como único acento (emissivo, com bloom), rótulos em caixa alta e vinheta funda */
+  #se3d { position: absolute; inset: 0; overflow: hidden; background: #050607; }
+  #se3d canvas { position: absolute; inset: 0; display: block; }
+  #vinheta { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 82% 64% at 50% 46%, transparent 45%, rgba(0, 0, 0, .35) 75%, rgba(0, 0, 0, .8) 100%); }
+  .rot3d { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: Inter, sans-serif; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .08em; line-height: 1; color: #fff; will-change: transform, opacity; }
+  #veu { position: absolute; inset: 0; background: #000; pointer-events: none; }
+</style>
+<div id="se3d">
+  <div id="vinheta"></div>
+  <div id="veu"></div>
+</div>
+<script type="module">
+  import * as THREE from 'three'
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+  import { Reflector } from 'three/addons/objects/Reflector.js'
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+  const W = MOTION.largura, H = MOTION.altura, D = MOTION.duracao
+  const C = MOTION.campos || {}
+  const alto = H > W // tela cheia (9:16); senão, a dividida (1080×960)
+  let ETAPAS = String(C.etapas == null ? 'Bases dos LLMs, Prompts, Skills, MCPs, Agentes, Apps com IA' : C.etapas)
+    .split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8)
+  if (!ETAPAS.length) ETAPAS = ['Topo']
+  const n = ETAPAS.length
+  const raiz = document.getElementById('se3d'), veu = document.getElementById('veu')
+  const rots = ETAPAS.map((t) => {
+    const r = document.createElement('div')
+    r.className = 'rot3d'
+    r.textContent = t
+    raiz.insertBefore(r, veu)
+    return r
+  })
+
+  // ── o palco ──
+  const pr = MOTION.pr || Math.min(2, window.devicePixelRatio || 1)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(pr)
+  renderer.setSize(W, H)
+  renderer.setClearColor(0x050607, 1)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 0.9
+  raiz.insertBefore(renderer.domElement, raiz.firstChild)
+
+  const cena = new THREE.Scene()
+  cena.background = new THREE.Color(0x050607)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  cena.environmentIntensity = 0.35
+
+  const cam = new THREE.PerspectiveCamera(alto ? 30 : 28, W / H, 0.1, 160)
+
+  // a luz: uma de cima, suave (a poça no chão), e um contra-luz frio
+  const topo = new THREE.SpotLight(0xffffff, 160, 40, 0.6, 0.85, 1.5)
+  topo.position.set(0, 14, 4)
+  topo.target.position.set(0, 0, 0)
+  cena.add(topo, topo.target)
+  const contra = new THREE.DirectionalLight(0x9fc4ff, 0.5)
+  contra.position.set(-4, 6, -6)
+  cena.add(contra)
+  cena.add(new THREE.AmbientLight(0xffffff, 0.08))
+
+  // ── o chão: espelho escuro + um véu que apaga o reflexo pela metade + a poça de luz ──
+  const espelho = new Reflector(new THREE.PlaneGeometry(80, 80), {
+    textureWidth: Math.round(W * pr * 0.6), textureHeight: Math.round(H * pr * 0.6), color: 0x6c7076, clipBias: 0.003,
+  })
+  espelho.rotation.x = -Math.PI / 2
+  cena.add(espelho)
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(80, 80),
+    new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.55, metalness: 0.2, transparent: true, opacity: 0.9 }))
+  chao.rotation.x = -Math.PI / 2
+  chao.position.y = 0.002
+  cena.add(chao)
+  const poca = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256
+    const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256)
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    return t
+  })()
+
+  // ── as medidas da escada (na tela cheia, mais alta: a cena ocupa a vertical) ──
+  const CORAL = new THREE.Color(0xd97757)
+  const S = 6.4 // a largura dos degraus somados
+  const HT = alto ? 7.4 : 3.1 // a altura do último degrau
+  const G = 1.0 // o chão antes do primeiro degrau (onde fica o zero)
+  const w = S / n, rise = HT / n
+  const PROF = alto ? 1.9 : 1.7 // a profundidade dos blocos
+  const BASE_H = 0.24, FOLGA = 0.05
+  const OX = (G - 0.3) / 2 // a escada inteira (zero + degraus) fica centrada em x = 0
+  const XL = (k) => -S / 2 + k * w + OX // onde começa o degrau k
+  const TOPO = (k) => BASE_H + (k + 1) * rise // a altura do piso do degrau k
+  const X0 = -S / 2 - G * 0.62 + OX // o zero
+
+  // a base de metal (grafite quente) sob tudo, com o filete coral na frente
+  const LB = S + G + 0.3
+  const base = new THREE.Mesh(new RoundedBoxGeometry(LB, BASE_H, PROF + 0.5, 3, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x3a3631, metalness: 0.85, roughness: 0.32 }))
+  base.position.set(-S / 2 - G + LB / 2 + OX, BASE_H / 2, 0)
+  cena.add(base)
+  const filete = new THREE.Mesh(new THREE.BoxGeometry(LB - 0.4, 0.022, 0.01),
+    new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(1.5) }))
+  filete.position.set(base.position.x, BASE_H * 0.4, (PROF + 0.5) / 2 + 0.006)
+  cena.add(filete)
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(LB * 1.4, LB * 1.1), new THREE.MeshBasicMaterial({ map: poca, transparent: true,
+    depthWrite: false, blending: THREE.AdditiveBlending, color: 0x7d8796, opacity: 0.55 }))
+  p.rotation.x = -Math.PI / 2
+  p.position.set(base.position.x, 0.004, 0)
+  cena.add(p)
+
+  // os blocos de vidro: faces quase invisíveis, as 12 arestas acesas e o piso que acende em coral
+  const blocos = ETAPAS.map((_, k) => {
+    const g = new THREE.Group()
+    const bw = w - FOLGA, bh = TOPO(k) - BASE_H
+    g.position.set(XL(k) + w / 2, BASE_H, 0)
+    cena.add(g)
+    const faces = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, PROF),
+      new THREE.MeshPhysicalMaterial({ color: 0xdfe8f5, transparent: true, opacity: 0.03, roughness: 0.05, metalness: 0,
+        side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.4 }))
+    faces.position.y = bh / 2
+    g.add(faces)
+    const mat = new THREE.MeshBasicMaterial({ color: 0xdfe8f5, transparent: true, opacity: 0.55 })
+    const e = 0.02, hx = bw / 2, hz = PROF / 2
+    for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(e, bh, e), mat); m.position.set(sx * hx, bh / 2, sz * hz); g.add(m)
+    }
+    for (const y of [0, bh]) for (const s of [-1, 1]) {
+      const a = new THREE.Mesh(new THREE.BoxGeometry(bw, e, e), mat); a.position.set(0, y, s * hz); g.add(a)
+      const b = new THREE.Mesh(new THREE.BoxGeometry(e, e, PROF), mat); b.position.set(s * hx, y, 0); g.add(b)
+    }
+    const piso = new THREE.Mesh(new THREE.PlaneGeometry(bw - 0.04, PROF - 0.04),
+      new THREE.MeshBasicMaterial({ color: CORAL, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }))
+    piso.rotation.x = -Math.PI / 2
+    piso.position.y = bh - 0.004
+    g.add(piso)
+    return { mat, piso }
+  })
+
+  // ── o caminho do ponto: do zero, sobe cada espelho e anda cada piso (cantos arredondados), por fora do vidro ──
+  const RP = 0.075 // o raio do ponto
+  const RC = Math.min(0.12, rise * 0.25, w * 0.15) // o raio dos cantos
+  const trilha = new THREE.CurvePath()
+  const V = (x, y) => new THREE.Vector3(x, y, 0)
+  let px = X0, py = BASE_H + RP
+  const linha = (x, y) => { trilha.add(new THREE.LineCurve3(V(px, py), V(x, y))); px = x; py = y }
+  const canto = (cx, cy, x, y) => { trilha.add(new THREE.QuadraticBezierCurve3(V(px, py), V(cx, cy), V(x, y))); px = x; py = y }
+  const ateLen = [] // o comprimento até o topo de cada espelho (onde o ponto "chega" no degrau k)
+  for (let k = 0; k < n; k++) {
+    const x = XL(k) - RP, yb = (k ? TOPO(k - 1) : BASE_H) + RP, yt = TOPO(k) + RP
+    linha(x - RC, yb)
+    canto(x, yb, x, yb + RC)
+    linha(x, yt - RC)
+    canto(x, yt, x + RC, yt)
+    ateLen.push(trilha.getLength())
+  }
+  linha(XL(n - 1) + w - 0.18, TOPO(n - 1) + RP)
+  const LT = trilha.getLength()
+  trilha.updateArcLengths()
+  const SEGS = 600, RADS = 8
+  const tubo = new THREE.Mesh(new THREE.TubeGeometry(trilha, SEGS, 0.026, RADS, false),
+    new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(1.7) }))
+  tubo.geometry.setDrawRange(0, 0)
+  cena.add(tubo)
+  const ponto = new THREE.Mesh(new THREE.SphereGeometry(RP, 32, 16), new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(2.6) }))
+  cena.add(ponto)
+  const luzPonto = new THREE.PointLight(0xff8a62, 3, 2.2, 1.8)
+  cena.add(luzPonto)
+  // o zero: um anel coral no metal, de onde o ponto sai
+  const zero = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.15, 48), new THREE.MeshBasicMaterial({ color: CORAL.clone().multiplyScalar(1.6), side: THREE.DoubleSide }))
+  zero.rotation.x = -Math.PI / 2
+  zero.position.set(X0, BASE_H + 0.004, 0)
+  cena.add(zero)
+
+  // ── o tempo (o mesmo do 2D): a entrada, e um trecho por degrau, encadeados, com ease-in-out ──
+  const CASA = motion.curva(0.25, 0.1, 0.1, 1) // entrada curta e suave, chegada bem longa
+  const SOBE = motion.curva(0.45, 0, 0.25, 1)
+  const FIM = motion.curva(0.3, 0.2, 0.6, 0.85)
+  const tEntra = Math.min(0.5, D * 0.1)
+  const t0 = Math.min(0.3, D * 0.05), fimSubida = D * 0.84, passo = (fimSubida - t0) / n
+  const chega = ETAPAS.map((_, k) => t0 + k * passo + passo * 0.72) // o degrau acende quando o ponto está quase lá
+  const dAcende = Math.min(0.7, passo * 0.9)
+  const cl = (x) => Math.max(0, Math.min(1, x))
+  function andado(t) {
+    if (t <= t0) return 0
+    if (t >= fimSubida) return ateLen[n - 1] + (LT - ateLen[n - 1]) * FIM(cl((t - fimSubida) / Math.max(0.01, D - fimSubida)))
+    const k = Math.min(n - 1, Math.floor((t - t0) / passo))
+    const de = k ? ateLen[k - 1] : 0
+    return de + (ateLen[k] - de) * SOBE(cl((t - t0 - k * passo) / passo))
+  }
+  const aceso = (k, t) => CASA(cl((t - chega[k]) / dAcende))
+
+  // ── a câmera: começa perto do pé da escada e sobe junto, com dolly e órbita lenta, até a escada inteira ──
+  const anda = motion.curva(0.4, 0, 0.55, 0.92) // a do 2D: termina ainda andando
+  const meiaH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * (W / H) // a meia-largura vista a 1 de distância
+  const LARG = LB + 0.4
+  const dist1 = (LARG * (alto ? 0.6 : 0.66)) / meiaH, dist0 = dist1 / 1.16
+  const A0 = new THREE.Vector3(XL(0) + S * 0.34, BASE_H + HT * (alto ? 0.36 : 0.32), 0) // o foco no começo: o pé da escada
+  const A1 = new THREE.Vector3(0.1, BASE_H + HT * (alto ? 0.46 : 0.44), 0) // no fim: a escada inteira
+  const az0 = -0.15, az1 = 0.1, el0 = alto ? 0.1 : 0.12, el1 = alto ? 0.2 : 0.2
+  cena.fog = new THREE.Fog(0x050607, dist1 + 4, dist1 + 30)
+  const vAlvo = new THREE.Vector3()
+  function camera(t) {
+    const q = anda(cl(t / D))
+    const dist = dist0 + (dist1 - dist0) * q, az = az0 + (az1 - az0) * q, el = el0 + (el1 - el0) * q
+    vAlvo.lerpVectors(A0, A1, q)
+    cam.position.set(vAlvo.x + Math.sin(az) * Math.cos(el) * dist, vAlvo.y + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist)
+    cam.lookAt(vAlvo)
+    cam.updateMatrixWorld() // os rótulos projetam com a câmera deste instante
+    cena.fog.near = dist + 3; cena.fog.far = dist + 30 // a névoa acompanha a câmera
+  }
+
+  // ── o pós: bloom ──
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W * pr, H * pr, { type: THREE.HalfFloatType, samples: 4 })) // MSAA: o composer ignora o antialias do renderer
+  composer.setPixelRatio(pr)
+  composer.setSize(W, H)
+  composer.addPass(new RenderPass(cena, cam))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.6, 0.45, 0.7))
+  composer.addPass(new OutputPass())
+
+  // ── os rótulos: acima do piso de cada degrau (na aresta de trás), projetados da cena; um nome comprido vai para a
+  // esquerda (por cima do degrau de baixo, onde há ar), nunca para cima do bloco seguinte ──
+  const vP = new THREE.Vector3()
+  const tela = (x, y, z) => { vP.set(x, y, z).project(cam); return [(vP.x * 0.5 + 0.5) * W, (-vP.y * 0.5 + 0.5) * H] }
+  let tam = alto ? 34 : 30
+  function rotulos(t, ent) {
+    rots.forEach((r, k) => {
+      const a = aceso(k, t)
+      const [cx, cy] = tela(XL(k) + w / 2, TOPO(k), -PROF / 2)
+      const [, cyF] = tela(XL(k) + w / 2, TOPO(k), PROF / 2)
+      // o limite da direita: a quina do bloco seguinte (a mais à esquerda na tela), ou a borda do palco
+      let lim = W - 28
+      if (k < n - 1) for (const z of [-PROF / 2, PROF / 2]) for (const y of [TOPO(k), TOPO(k + 1)]) lim = Math.min(lim, tela(XL(k + 1), y, z)[0] - 16)
+      const lw = r.offsetWidth, lh = r.offsetHeight
+      const x0 = Math.max(28, Math.min(cx - lw / 2, lim - lw))
+      const y0 = Math.min(cy, cyF) - 22 - lh
+      r.style.transform = `translate(${x0.toFixed(1)}px, ${(y0 + 12 * (1 - a)).toFixed(1)}px) scale(${(1 + 0.03 * a).toFixed(3)})`
+      r.style.opacity = (ent * (0.4 + 0.6 * a)).toFixed(3)
+      r.style.color = a > 0.01 ? '#ffffff' : '#c9ced6'
+      r.style.textShadow = `0 0 ${(10 + 20 * a).toFixed(0)}px rgba(255,170,140,${(0.12 + 0.4 * a).toFixed(2)})`
+    })
+  }
+
+  // ── a cena num instante (nada de estado entre quadros) ──
+  const pP = new THREE.Vector3()
+  function desenhar(t) {
+    camera(t)
+    const ent = CASA(cl(t / Math.max(0.01, tEntra)))
+    const L = andado(t)
+    tubo.geometry.setDrawRange(0, Math.floor((L / LT) * SEGS) * RADS * 6)
+    trilha.getPointAt(cl(L / LT), pP)
+    ponto.position.copy(pP)
+    luzPonto.position.copy(pP)
+    const pulso = 1 + 0.12 * Math.sin(t * 5.5) // o ponto respira (a cena nunca para)
+    ponto.scale.setScalar(pulso)
+    luzPonto.intensity = 3 * pulso
+    zero.material.opacity = 1
+    blocos.forEach((b, k) => {
+      const a = aceso(k, t)
+      const pop = Math.max(0, 1 - Math.max(0, t - chega[k]) / 0.5) * (t >= chega[k] ? 1 : 0) // o clarão de quando chega
+      b.mat.opacity = 0.5 + 0.35 * a + 0.15 * pop
+      b.piso.material.opacity = 0.16 * a + 0.35 * pop * pop
+    })
+    rotulos(t, ent)
+    composer.render()
+  }
+
+  // ── a timeline (quem manda no tempo é o app) ──
+  document.fonts.ready.then(() => {
+    rots.forEach((r) => { r.style.fontSize = `${tam}px` })
+    // o tamanho pelo enquadramento do fim (o mais aberto): o maior rótulo cabe em ~2,1 degraus, sem passar de 28 px
+    camera(D)
+    const lw = tela(XL(0) + w, TOPO(0), PROF / 2)[0] - tela(XL(0), TOPO(0), PROF / 2)[0]
+    while (Math.max(...rots.map((r) => r.offsetWidth)) > Math.max(lw * 2.1, 200) && tam > 28) {
+      tam -= 2
+      rots.forEach((r) => { r.style.fontSize = `${tam}px` })
+    }
+    const tl = gsap.timeline({ paused: true })
+    tl.to({}, { duration: D }, 0)
+    tl.fromTo(veu, { opacity: 0.6 }, { opacity: 0, duration: Math.min(0.8, D * 0.2), ease: CASA }, 0)
+    chega.forEach((tc) => motion.som('degrau', tc))
+    motion.aCada(desenhar)
+    motion.pronto(tl)
+  })
+</script>
+
+</div>
+<script>
+(function () {
+  var W = 1080, H = 1920, palco = document.getElementById('palco')
+  var caber = function () {
+    var s = Math.min(innerWidth / W, innerHeight / H)
+    palco.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')'
+  }
+  addEventListener('resize', caber); caber()
+  // a cena anda sozinha em loop: a duração + 0,6 s parada no fim
+  var ini = performance.now(), ocupado = false
+  var passo = function (agora) {
+    if (!ocupado && window.__ir) {
+      ocupado = true
+      window.__ir(((agora - ini) / 1000) % (MOTION.duracao + 0.6)).then(function () { ocupado = false })
+    }
+    requestAnimationFrame(passo)
+  }
+  requestAnimationFrame(passo)
+})()
+</script>
+</body></html>
